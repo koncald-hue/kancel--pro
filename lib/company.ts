@@ -14,13 +14,13 @@ export const PROVIDER = {
     dbRegion: 'Irsko (EU)', // region databáze Supabase (např. „Frankfurt, EU“)
     mailProvider: 'Brevo (Sendinblue SAS)',    // poskytovatel e-mailů (např. „Resend“), až bude zapojen
     paymentProvider: 'Comgate a.s.', // platební brána (např. „Stripe“), až bude zapojena
-    effectiveFrom: '27. 11. 2026',   // datum účinnosti znění podmínek (např. „1. 12. 2026“)
+    effectiveFrom: '30. 11. 2026',   // datum účinnosti znění podmínek (např. „1. 12. 2026“)
 };
 
 export type ProviderKey = keyof typeof PROVIDER;
 
 // Verze znění; uloží se spolu se souhlasem při registraci. Při každé změně podmínek ji zvyšte.
-export const TERMS_VERSION = '2026-2';
+export const TERMS_VERSION = '2026-3';
 
 // Jak dlouho po skončení přístupu se data uchovají (měsíce), než se smažou
 export const RETENTION_MONTHS = 12;

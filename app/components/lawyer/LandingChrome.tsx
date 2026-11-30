@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, Building2, ChevronDown, Clock3, Lock, Mail, MailCheck, Menu, Phone, Receipt, Scale, ShieldAlert, Users, X } from 'lucide-react';
 import { useAuth } from '../site/AuthContext';
 import { LogoSvg } from '@/lib/logo';
@@ -126,7 +127,7 @@ export function SiteFooter() {
                     </div>
 
                     <FooterColumn title="Aplikace" links={[['/funkce', 'Funkce'], ['/pro-klienty', 'Pro klienty'], ['/cenik', 'Ceník'], ['/zabezpeceni', 'Zabezpečení'], ['/navody', 'Návody']]} />
-                    <FooterColumn title="Právní" links={[['/obchodni-podminky', 'Obchodní podmínky'], ['/zpracovani-osobnich-udaju', 'Zpracování osobních údajů'], ['/ochrana-osobnich-udaju', 'Ochrana soukromí']]} />
+                    <FooterColumn title="Právní" links={[['/obchodni-podminky', 'Obchodní podmínky'], ['/zpracovani-osobnich-udaju', 'Zpracování osobních údajů'], ['/ochrana-osobnich-udaju', 'Ochrana soukromí'], ['/doprava-a-platba', 'Doprava a platba']]} />
 
                     <div>
                         <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-300/90">Kontakt</h3>
@@ -147,6 +148,10 @@ export function SiteFooter() {
                         {LANDINGS.map((l) => <li key={l.slug}><Link href={`/${l.slug}`} className={FOOT_LINK}>{l.kicker}</Link></li>)}
                     </ul>
                 </nav>
+
+                <div className="mt-6 flex justify-center lg:justify-start">
+                    <a href="https://www.comgate.eu" target="_blank" rel="noopener" className="inline-block rounded-lg bg-white px-3 py-2"><Image src="/platby-loga-comgate-v2.png" alt="Platby zajišťuje Comgate · Visa · Mastercard · Google Pay · Apple Pay" width={1020} height={100} className="h-7 w-auto max-w-full" /></a>
+                </div>
 
                 <div className="mt-6 flex flex-col gap-2 text-xs leading-relaxed text-slate-500 lg:flex-row lg:items-start lg:justify-between">
                     <p className="max-w-3xl">Kancelář slouží k organizaci práce a nenahrazuje právní poradenství ani úsudek advokáta. Lhůty a výpočty jsou pomůckou ke kontrole. Ukázky rozhraní obsahují smyšlená jména a údaje.</p>

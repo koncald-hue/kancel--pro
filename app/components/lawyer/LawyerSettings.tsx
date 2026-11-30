@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Copy, CreditCard } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { startComgatePayment } from '@/lib/payStart';
+import BuyPlans from './BuyPlans';
 import { primaryBtn, ghostBtn, inputCls } from '../situation/caseUi';
 import { intakeUrl, isValidIntakeCode, SECURITY_TEXT_LAWYER } from '@/lib/portal';
 import { czk } from '@/lib/lawyer';
 import { ROLE_LABELS } from '@/lib/firm';
-import { PLANS, planName, type PlanId, type Prices } from '@/lib/plans';
+import { planName, type PlanId } from '@/lib/plans';
 import { useLawyer } from './LawyerGate';
 import E2eeBox from '../situation/E2eeBox';
 import ProfileForm from './ProfileForm';
@@ -44,10 +44,8 @@ export default function LawyerSettings() {
         supabase.rpc('firm_overview').then(({ data }) => { const f = (data as { firm?: { name: string; role: 'owner' | 'admin' | 'member' } } | null)?.firm; if (!cancelled && f) setFirmInfo({ name: f.name, role: f.role }); });
         return () => { cancelled = true; };
     }, []);
-    const [prices, setPrices] = useState<Prices | null>(null);
     const [orders, setOrders] = useState<{ id: string; plan: PlanId; price_czk: number; status: string; period_end: string | null }[]>([]);
     const [payMsg, setPayMsg] = useState('');
-    const [autoRenew, setAutoRenew] = useState(true);
     const [renew, setRenew] = useState<{ plan: PlanId; active: boolean } | null>(null);
     const loadRenew = async () => { const r = await supabase.from('lawyer_recurring').select('plan, active').maybeSingle(); if (!r.error) setRenew(r.data as typeof renew); };
     useEffect(() => { void Promise.resolve(supabase.from('lawyer_recurring').select('plan, active').maybeSingle()).then((r) => { if (!r.error) setRenew(r.data as typeof renew); }); }, []);
@@ -57,13 +55,11 @@ export default function LawyerSettings() {
         setPayMsg(res?.ok ? 'Automatické obnovování je zrušené. Zaplacené období běží dál do konce a další se už nestrhne.' : 'Zrušení se nepodařilo, zkuste to prosím znovu.');
         if (res?.ok) await loadRenew();
     }
-    const paymentUrl = process.env.NEXT_PUBLIC_LAWYER_PAYMENT_URL ?? '';
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            const [p, o] = await Promise.all([supabase.rpc('lawyer_prices'), supabase.from('lawyer_orders').select('id, plan, price_czk, status, period_end').order('created_at', { ascending: false }).limit(5)]);
+            const o = await supabase.from('lawyer_orders').select('id, plan, price_czk, status, period_end').order('created_at', { ascending: false }).limit(5);
             if (cancelled) return;
-            if (!p.error && p.data) setPrices(p.data as Prices);
             if (!o.error) setOrders((o.data ?? []) as typeof orders);
         })();
         return () => { cancelled = true; };
@@ -71,7 +67,7 @@ export default function LawyerSettings() {
     // Odkaz /kancelar/nastaveni#sifrovani otevře rovnou Zabezpečení se šifrovacím heslem, #klienti katalog na Studuj právo
     const [sec, setSec] = useState<'ucet' | 'klienti' | 'predplatne' | 'aplikace' | 'propojeni' | 'zabezpeceni'>(() => {
         const h = typeof window === 'undefined' ? '' : window.location.hash;
-        return h === '#sifrovani' ? 'zabezpeceni' : h === '#klienti' ? 'klienti' : 'ucet';
+        return h === '#sifrovani' ? 'zabezpeceni' : h === '#klienti' ? 'klienti' : h === '#predplatne' ? 'predplatne' : 'ucet';
     });
     const [firm, setFirm] = useState(access.firm_name);
     const [rate, setRate] = useState(String(access.default_rate || ''));
@@ -86,19 +82,6 @@ export default function LawyerSettings() {
         const value = rate.trim() ? Number(rate.replace(',', '.')) : 0;
         const { error } = await supabase.rpc('update_lawyer_profile', { p_firm: firm.trim(), p_rate: Number.isFinite(value) ? value : 0 });
         setMsg(error ? 'Uložení se nepovedlo.' : 'Uloženo. Změna se projeví po obnovení stránky.');
-    }
-
-    async function buy(plan: PlanId) {
-        setPayMsg('');
-        const { data, error } = await supabase.rpc('create_lawyer_order', { p_plan: plan });
-        if (error) { setPayMsg(error.message); return; }
-        const pay = await startComgatePayment(String(data), autoRenew);
-        if (pay.redirected) return;
-        if (pay.error) { setPayMsg(pay.error); return; }
-        if (paymentUrl) { window.open(`${paymentUrl}${paymentUrl.includes('?') ? '&' : '?'}order=${data}`, '_self'); return; }
-        setPayMsg(`Objednávka ${String(data).slice(0, 8)} je vytvořena. Platební brána se připravuje, po jejím spuštění tu uvidíte tlačítko Zaplatit a přístup se po zaplacení aktivuje automaticky.`);
-        const o = await supabase.from('lawyer_orders').select('id, plan, price_czk, status, period_end').order('created_at', { ascending: false }).limit(5);
-        if (!o.error) setOrders((o.data ?? []) as typeof orders);
     }
 
     async function saveBilling() {
@@ -181,17 +164,7 @@ export default function LawyerSettings() {
             <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-label="Předplatné">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><CreditCard size={18} className="text-indigo-800" /> Předplatné</h2>
                 <p className="mt-1 text-sm text-slate-700">{access.status === 'active' && access.until ? <>Aktivní do <strong>{new Date(`${access.until}T12:00:00`).toLocaleDateString('cs-CZ')}</strong>. Kancelář a klientské odkazy fungují po dobu předplatného.</> : access.status === 'trial' ? 'Máte zkušební přístup. Klientské odkazy fungují s vyplněným profilem a aktivním přístupem.' : 'Přístup momentálně není aktivní.'}</p>
-                {!prices || (!prices.month && !prices.year) ? (
-                    <p className="mt-3 text-sm text-slate-600">Ceny budou brzy zveřejněny.</p>
-                ) : (
-                    <>
-                        <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-slate-800"><input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} className="mt-1" /><span>Automaticky obnovovat. Platba kartou se po každém období sama zopakuje ve stejné výši, dokud obnovování nezrušíte v Nastavení (kdykoli, bez udání důvodu).</span></label>
-                        <div className="mt-3 flex flex-wrap gap-3">
-                            {PLANS.filter((pl) => prices[pl.id] > 0).map((pl, i) => <button key={pl.id} type="button" onClick={() => void buy(pl.id)} disabled={!complete} className={i === 0 ? primaryBtn : ghostBtn}>{pl.name} · {czk(prices[pl.id])}</button>)}
-                        </div>
-                        {!complete && <p className="mt-3 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-950">Předplatné si můžete koupit až po vyplnění profilu výše.</p>}
-                    </>
-                )}
+                <div className="mt-4"><BuyPlans canBuy={complete} /></div>
                 {payMsg && <p role="status" className="mt-3 text-sm text-slate-700">{payMsg}</p>}
                 {orders.length > 0 && <ul className="mt-3 divide-y divide-slate-100 text-xs text-slate-600">{orders.map((o) => <li key={o.id} className="flex justify-between py-1.5"><span>{planName(o.plan)} · {czk(o.price_czk)}</span><span>{o.status === 'paid' ? `zaplaceno${o.period_end ? `, platí do ${new Date(`${o.period_end}T12:00:00`).toLocaleDateString('cs-CZ')}` : ''}` : o.status === 'pending' ? 'čeká na platbu' : o.status === 'refund_due' ? 'bude vráceno' : 'zrušeno'}</span></li>)}</ul>}
             </section>

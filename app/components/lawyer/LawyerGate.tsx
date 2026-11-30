@@ -2,10 +2,12 @@
 
 import { createContext, useContext, useState } from 'react';
 import Link from 'next/link';
-import { Briefcase, CalendarClock, Clock, Loader2, MessagesSquare, ShieldCheck } from 'lucide-react';
+import { Briefcase, CalendarClock, Clock, CreditCard, Loader2, MessagesSquare, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../site/AuthContext';
-import { hasLawyerAccess, startTrial, TRIAL_DAYS, useLawyerAccess, type LawyerAccess } from '@/lib/lawyer';
-import { primaryBtn } from '../situation/caseUi';
+import { hasLawyerAccess, hasProfile, requestPaid, startTrial, TRIAL_DAYS, useLawyerAccess, type LawyerAccess } from '@/lib/lawyer';
+import BuyPlans from './BuyPlans';
+import { BUY_FLAG } from '@/lib/buyFlag';
+import { ghostBtn, primaryBtn } from '../situation/caseUi';
 import Onboarding from './Onboarding';
 import { onboardingComplete } from '@/lib/onboarding';
 import AuthForm from '../site/AuthForm';
@@ -18,7 +20,7 @@ export const useLawyer = () => { const ctx = useContext(LawyerContext); if (!ctx
 
 const Box = ({ children }: { children: React.ReactNode }) => <div className="mx-auto max-w-xl px-4 py-16 text-center">{children}</div>;
 
-// Ochrana pracovního prostoru: přihlášení, zahájení zkušebního přístupu nebo žádost o placený přístup
+// Ochrana pracovního prostoru: přihlášení, zkušební přístup nebo koupě předplatného; bez platného přístupu platební zeď
 export default function LawyerGate({ children, allowExpired = false }: { children: React.ReactNode; allowExpired?: boolean }) {
     const { account, authReady, isStaff, logout } = useAuth();
     const [version, setVersion] = useState(0);
@@ -64,37 +66,54 @@ export default function LawyerGate({ children, allowExpired = false }: { childre
         // Člen týmu smí kancelář vyzkoušet bez zkušebního přístupu
         return <LawyerContext.Provider value={{ access: access ?? { user_id: account.id, email: account.email ?? '', status: 'active', until: null, firm_name: '', default_rate: 0 }, userId: account.id }}>{children}</LawyerContext.Provider>;
     }
-    // První krok: dokud advokát nevyplní profil, údaje kanceláře a nenastaví šifrování, nic jiného se neotevře (platí i po koupi balíčku)
-    if (access && !isStaff && hasLawyerAccess(access) && !onboardingComplete(access)) return <Onboarding access={access} onChanged={() => setVersion((v) => v + 1)} />;
-    // Skončené nebo zrušené předplatné: data zůstávají ke čtení, funkce jsou zamčené (zápisy odmítá databáze)
-    if (access && !isStaff && !hasLawyerAccess(access)) return <LawyerContext.Provider value={{ access, userId: account.id, locked: true }}>{children}</LawyerContext.Provider>;
-    if (access && allowExpired) return <LawyerContext.Provider value={{ access, userId: account.id }}>{children}</LawyerContext.Provider>;
+    // První krok: dokud advokát nevyplní profil a údaje kanceláře, nic jiného se neotevře (platí i před koupí bez zkušební doby)
+    if (access && !isStaff && !onboardingComplete(access) && (hasLawyerAccess(access) || access.status === 'requested')) return <Onboarding access={access} onChanged={() => setVersion((v) => v + 1)} />;
     if (access && hasLawyerAccess(access)) return <LawyerContext.Provider value={{ access, userId: account.id }}>{children}</LawyerContext.Provider>;
+    // Bez platného přístupu (skončená zkušební doba nebo předplatné): kancelář se neotevře, jen nastavení a export dat ke čtení
+    if (access && allowExpired) return <LawyerContext.Provider value={{ access, userId: account.id, locked: true }}>{children}</LawyerContext.Provider>;
+    if (access) return <Paywall access={access} email={account.email ?? ''} onLogout={logout} />;
 
-    // Jediná cesta bez placení je zkušební přístup na 14 dní; o přístup zdarma se žádat nedá
-    async function act() {
+    // Nový uživatel: buď zkušební přístup na 14 dní, nebo rovnou koupě předplatného
+    async function act(mode: 'trial' | 'buy') {
         setBusy(true); setError('');
         try {
-            await startTrial(account!.id, account!.email ?? '');
+            if (mode === 'trial') await startTrial(account!.id, account!.email ?? '');
+            else await requestPaid(account!.id, account!.email ?? '');
+            try { localStorage.removeItem(BUY_FLAG); } catch { /* nic */ }
             setVersion((v) => v + 1);
         } catch (err) { setError(err instanceof Error ? err.message : 'Nepodařilo se.'); } finally { setBusy(false); }
     }
+    const wantsBuy = (() => { try { return typeof window !== 'undefined' && localStorage.getItem(BUY_FLAG) === '1'; } catch { return false; } })();
+    const trialBtn = <button key="trial" type="button" onClick={() => void act('trial')} disabled={busy} className={wantsBuy ? ghostBtn : primaryBtn}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Clock size={16} />} Vyzkoušet {TRIAL_DAYS} dní zdarma</button>;
+    const buyBtn = <button key="buy" type="button" onClick={() => void act('buy')} disabled={busy} className={wantsBuy ? primaryBtn : ghostBtn}><CreditCard size={16} /> Koupit předplatné hned</button>;
 
     return (
         <Box>
             <Briefcase size={30} className="mx-auto text-indigo-800" aria-hidden="true" />
             <h1 className="mt-3 text-3xl font-bold text-slate-900">Kancelář Pro</h1>
-            {(
-                <>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">{access ? 'Platnost vašeho přístupu skončila. Data zůstávají uložená a po obnovení předplatného je opět uvidíte.' : `Vyzkoušejte kancelář ${TRIAL_DAYS} dní zdarma, bez závazku.`}</p>
-                    <div className="mt-5 flex flex-wrap justify-center gap-3">
-                        {access ? <Link href="/kancelar/nastaveni" className={primaryBtn}>Obnovit předplatné</Link> : <button type="button" onClick={() => void act()} disabled={busy} className={primaryBtn}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Clock size={16} />} Zahájit zkušební přístup</button>}
-                    </div>
-                    {error && <p role="alert" className="mt-3 text-sm text-rose-800">{error}</p>}
-                </>
-            )}
-            <p className="mt-5 text-xs"><Link href="/" className="font-semibold text-indigo-900 underline">Co kancelář obsahuje</Link></p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">Vyzkoušejte kancelář {TRIAL_DAYS} dní zdarma, bez karty a bez závazku. Nebo si rovnou kupte předplatné, bez zkušební doby.</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">{wantsBuy ? [buyBtn, trialBtn] : [trialBtn, buyBtn]}</div>
+            <p className="mt-3 text-xs text-slate-500">Po skončení zkušební doby se kancelář otevře až po zaplacení předplatného. Data zůstávají uložená.</p>
+            {error && <p role="alert" className="mt-3 text-sm text-rose-800">{error}</p>}
+            <p className="mt-5 text-xs"><Link href="/cenik" className="font-semibold text-indigo-900 underline">Ceník</Link> · <Link href="/" className="font-semibold text-indigo-900 underline">Co kancelář obsahuje</Link></p>
             <p className="mt-3 text-xs text-slate-500">Přihlášen jako {account.email}. <button type="button" onClick={logout} className="font-semibold underline">Odhlásit se</button></p>
         </Box>
+    );
+}
+
+// Platební zeď: skončená zkušební doba, skončené předplatné nebo koupě bez zkušební doby
+function Paywall({ access, email, onLogout }: { access: LawyerAccess; email: string; onLogout: () => void }) {
+    const expired = access.status !== 'requested';
+    return (
+        <div className="mx-auto max-w-2xl px-4 py-14">
+            <div className="text-center">
+                <LogoSvg size={44} radius={11} />
+                <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900">{expired ? (access.status === 'trial' ? 'Zkušební doba skončila' : 'Předplatné skončilo') : 'Zaplaťte předplatné'}</h1>
+                <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-600">{expired ? 'Kancelář se znovu otevře hned po zaplacení předplatného. Vaše spisy, klienti i lhůty zůstávají uložené a nic se neztratilo.' : 'Vyberte si tarif. Kancelář se otevře hned po zaplacení.'}</p>
+            </div>
+            <div className="mt-8 rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:p-6"><BuyPlans canBuy={hasProfile(access)} /></div>
+            <p className="mt-5 text-center text-xs leading-relaxed text-slate-500">Jste členem advokátní kanceláře? Předplatné za celý tým platí vedoucí kanceláře v části Tým.{expired && <> Svá data si můžete i bez předplatného prohlédnout a stáhnout v <Link href="/kancelar/export" className="font-semibold text-indigo-900 underline">Exportu dat</Link>, faktury najdete v <Link href="/kancelar/nastaveni#predplatne" className="font-semibold text-indigo-900 underline">Nastavení</Link>.</>}</p>
+            <p className="mt-3 text-center text-xs text-slate-500">Přihlášen jako {email}. <button type="button" onClick={onLogout} className="font-semibold underline">Odhlásit se</button></p>
+        </div>
     );
 }

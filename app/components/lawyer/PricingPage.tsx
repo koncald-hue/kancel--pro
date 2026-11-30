@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { markWantsBuy } from '@/lib/buyFlag';
 import { BadgeCheck, Banknote, CalendarClock, Check, ChevronDown, FolderOpen, Landmark, Lock, ShieldAlert, UserPlus, Users } from 'lucide-react';
 import { czk } from '@/lib/lawyer';
 import { EMPTY_PRICES, PLANS, saving, savingPct, type PlanId, type Prices } from '@/lib/plans';
@@ -17,12 +18,12 @@ const GROUPS: { icon: typeof Users; tone: string; title: string; items: string[]
     { icon: Landmark, tone: 'bg-amber-100 text-amber-700', title: 'Přehled a rejstříky', items: ['Přehled dne s nejbližšími lhůtami', 'Právní novinky a změny zákonů', 'ARES a katastr nemovitostí', 'Import dat z Excelu a jiných programů', 'Přehled týmu, úkoly a kalendář kolegů', 'Nástěnka se směrnicemi k potvrzení', 'Sdílené spisy pro kolegy v kanceláři'] },
 ];
 
-const STEPS: [string, string][] = [['Vyzkoušíte 14 dní zdarma', 'Zaregistrujete se e-mailem. Žádná platební karta, žádný závazek.'], ['Vyplníte profil', 'Jméno, číslo ČAK, adresa kanceláře a údaje pro fakturaci. Jednou a na pár minut.'], ['Vyberete délku předplatného', 'Měsíční, půlroční nebo roční. Funkce jsou ve všech stejné, liší se cena za měsíc.'], ['Předplatné se samo obnovuje', 'Při platbě kartou je automatické obnovování předvolené a platba se zopakuje vždy na konci období. Zrušíte ho kdykoli v Nastavení jedním tlačítkem, nebo ho při platbě odškrtnete.']];
+const STEPS: [string, string][] = [['Vyzkoušíte 14 dní zdarma, nebo koupíte hned', 'Zaregistrujete se e-mailem. Zkušební doba je bez karty a bez závazku, předplatné si ale můžete koupit i rovnou. Po skončení zkušební doby se kancelář otevře až po zaplacení.'], ['Vyplníte profil', 'Jméno, číslo ČAK, adresa kanceláře a údaje pro fakturaci. Jednou a na pár minut.'], ['Vyberete délku předplatného', 'Měsíční, půlroční nebo roční. Funkce jsou ve všech stejné, liší se cena za měsíc.'], ['Předplatné se samo obnovuje', 'Při platbě kartou je automatické obnovování předvolené a platba se zopakuje vždy na konci období. Zrušíte ho kdykoli v Nastavení jedním tlačítkem, nebo ho při platbě odškrtnete.']];
 
 const FAQ: [string, string][] = [
     ['Musím při registraci zadat kartu?', 'Ne. Zkušební období trvá 14 dní a nechce po vás žádné platební údaje.'],
     ['Obnovuje se předplatné samo?', 'Jen když ho při platbě kartou necháte zapnuté (je předvolené). Tři dny předem vám pošleme upozornění a obnovování můžete kdykoli zrušit v Nastavení. Bez něj platíte předem na zvolené období a nic se nestrhává.'],
-    ['Co se stane s daty, když přestanu platit?', 'Funkce se zamknou, ale vaše data zůstanou uložená k nahlížení a stažení. Po obnovení předplatného se zase odemknou.'],
+    ['Co se stane s daty, když přestanu platit?', 'Kancelář se zablokuje, dokud předplatné nezaplatíte, ale vaše data zůstanou uložená a můžete si je stáhnout. Po zaplacení je zase uvidíte všechna.'],
     ['Jak funguje hledání nových klientů?', 'Jako advokát jste v katalogu advokátů na studujpravo.cz automaticky. V Nastavení, záložce Noví klienti, si vyberete obory a kraje, nebo zobrazení vypnete. Lidé z bezplatné poradny si vás tam mohou vybrat a poslat vám poptávku. Přijde vám do Kanceláře i e-mailem. Za poptávky nic neplatíte, je to součást předplatného.'],
     ['Liší se plány funkcemi?', 'Ne. Měsíční, půlroční i roční plán mají úplně stejné funkce. Delší období je jen levnější za měsíc.'],
     ['Je cena s DPH?', 'Zda a v jaké výši je DPH, uvidíte u objednávky a na daňovém dokladu, který po zaplacení dostanete.'],
@@ -76,11 +77,14 @@ export default function PricingPage() {
                                 <p className="mt-2 h-5 text-sm text-slate-500">{pm > 0 && plan.months > 1 ? `tedy ${czk(pm)} měsíčně` : price > 0 ? ' ' : 'Cenu zveřejníme před spuštěním'}</p>
                                 <p className="mt-1 h-5 text-sm font-semibold text-emerald-700">{save > 0 ? `Sleva ${savingPct(table, plan.id)} % (${czk(save)})` : ' '}</p>
                                 <ul className="mt-5 flex-1 space-y-2 text-sm text-slate-700">
-                                    {['Všechny funkce', 'Neomezený počet spisů a klientů', mode === 'firm' ? `Až ${size} advokátů a ${traineeSeats(size)} koncipientů v ceně` : 'Zkušební období 14 dní zdarma', 'Zrušíte kdykoli jedním tlačítkem'].map((f) => <li key={f} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />{f}</li>)}
+                                    {['Všechny funkce', 'Neomezený počet spisů a klientů', mode === 'firm' ? `Až ${size} advokátů a ${traineeSeats(size)} koncipientů v ceně` : 'Zkušební období 14 dní zdarma, nebo koupě hned', 'Zrušíte kdykoli jedním tlačítkem'].map((f) => <li key={f} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />{f}</li>)}
                                 </ul>
                                 {account
-                                    ? <Link href={mode === 'firm' ? '/kancelar/tym' : '/kancelar/nastaveni'} className={`mt-7 inline-flex justify-center rounded-xl px-4 py-3 text-sm font-bold ${featured ? 'bg-indigo-700 text-white hover:bg-indigo-800' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'}`}>{mode === 'firm' ? 'Otevřít tým' : 'Otevřít předplatné'}</Link>
-                                    : <button type="button" onClick={() => openLogin('register')} className={`mt-7 rounded-xl px-4 py-3 text-sm font-bold cursor-pointer ${featured ? 'bg-indigo-700 text-white hover:bg-indigo-800' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'}`}>Začít 14 dní zdarma</button>}
+                                    ? <Link href={mode === 'firm' ? '/kancelar/tym' : '/kancelar/nastaveni#predplatne'} onClick={markWantsBuy} className={`mt-7 inline-flex justify-center rounded-xl px-4 py-3 text-sm font-bold ${featured ? 'bg-indigo-700 text-white hover:bg-indigo-800' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'}`}>{mode === 'firm' ? 'Otevřít tým' : 'Koupit předplatné'}</Link>
+                                    : <div className="mt-7 flex flex-col gap-2">
+                                        <button type="button" onClick={() => { markWantsBuy(); openLogin('register'); }} className={`cursor-pointer rounded-xl px-4 py-3 text-sm font-bold ${featured ? 'bg-indigo-700 text-white hover:bg-indigo-800' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'}`}>Koupit hned</button>
+                                        <button type="button" onClick={() => openLogin('register')} className="cursor-pointer text-sm font-semibold text-indigo-800 underline-offset-2 hover:underline">nebo vyzkoušet 14 dní zdarma</button>
+                                    </div>}
                             </div>
                         );
                     })}

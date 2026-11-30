@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { markWantsBuy } from '@/lib/buyFlag';
 import { ArrowRight, Check } from 'lucide-react';
 import { czk } from '@/lib/lawyer';
 import { EMPTY_PRICES, PLANS, saving, savingPct, type Prices } from '@/lib/plans';
@@ -42,7 +43,10 @@ export default function PricingTeaser({ initialPrices }: { initialPrices?: Price
                     {['Všechny funkce ve všech plánech', 'Zrušíte kdykoli jedním tlačítkem', 'Balíčky pro kanceláře'].map((t) => <li key={t} className="flex items-center gap-2"><Check size={15} className="text-emerald-600" aria-hidden="true" />{t}</li>)}
                 </ul>
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                    {account ? <Link href="/kancelar/nastaveni" className="inline-flex items-center justify-center rounded-lg bg-indigo-700 px-6 py-3 text-[15px] font-semibold text-white hover:bg-indigo-800">Otevřít předplatné</Link> : <button type="button" onClick={() => openLogin('register')} className="inline-flex items-center justify-center rounded-lg bg-indigo-700 px-6 py-3 text-[15px] font-semibold text-white hover:bg-indigo-800 cursor-pointer">Začít 14 dní zdarma</button>}
+                    {account ? <Link href="/kancelar/nastaveni#predplatne" onClick={markWantsBuy} className="inline-flex items-center justify-center rounded-lg bg-indigo-700 px-6 py-3 text-[15px] font-semibold text-white hover:bg-indigo-800">Koupit předplatné</Link> : <>
+                        <button type="button" onClick={() => openLogin('register')} className="inline-flex items-center justify-center rounded-lg bg-indigo-700 px-6 py-3 text-[15px] font-semibold text-white hover:bg-indigo-800 cursor-pointer">Začít 14 dní zdarma</button>
+                        <button type="button" onClick={() => { markWantsBuy(); openLogin('register'); }} className="inline-flex items-center justify-center rounded-lg border border-indigo-300 bg-white px-6 py-3 text-[15px] font-semibold text-indigo-800 hover:bg-indigo-50 cursor-pointer">Koupit hned</button>
+                    </>}
                     <Link href="/cenik" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3 text-[15px] font-semibold text-slate-800 hover:bg-slate-100">Podrobný ceník <ArrowRight size={16} aria-hidden="true" /></Link>
                 </div>
             </div>

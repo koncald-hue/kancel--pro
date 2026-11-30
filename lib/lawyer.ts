@@ -35,6 +35,13 @@ export async function startTrial(userId: string, email: string): Promise<LawyerA
     return data as LawyerAccess;
 }
 
+// Koupě bez zkušební doby: založí účet kanceláře bez přístupu; kancelář se otevře až po zaplacení
+export async function requestPaid(userId: string, email: string): Promise<LawyerAccess> {
+    const { data, error } = await supabase.from('lawyer_access').insert({ user_id: userId, email, status: 'requested', until: null }).select('*').single();
+    if (error) throw new Error(error.message);
+    return data as LawyerAccess;
+}
+
 export type LawyerState = { loading: boolean; access: LawyerAccess | null; error: string };
 
 export function useLawyerAccess(userId: string | undefined, version = 0): LawyerState {

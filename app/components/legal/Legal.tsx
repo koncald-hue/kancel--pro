@@ -15,10 +15,11 @@ export function LegalPage({ title, intro, children }: { title: string; intro?: s
             <header className="border-b border-slate-100 print:hidden">
                 <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
                     <Link href="/" className="flex items-center gap-2.5 font-bold text-slate-900"><LogoSvg size={32} radius={8} /> Kancelář Pro</Link>
-                    <nav className="flex gap-4 text-xs font-semibold text-slate-600" aria-label="Právní dokumenty">
+                    <nav className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-xs font-semibold text-slate-600" aria-label="Právní dokumenty">
                         <Link href="/obchodni-podminky" className="hover:text-slate-900">Obchodní podmínky</Link>
                         <Link href="/zpracovani-osobnich-udaju" className="hover:text-slate-900">Zpracování údajů</Link>
                         <Link href="/ochrana-osobnich-udaju" className="hover:text-slate-900">Ochrana soukromí</Link>
+                        <Link href="/doprava-a-platba" className="hover:text-slate-900">Doprava a platba</Link>
                     </nav>
                 </div>
             </header>

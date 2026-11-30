@@ -7,6 +7,7 @@ import { EMPTY_PRICES, PLANS, saving, savingPct, type Prices } from '@/lib/plans
 import { EMPTY_FIRM_PRICES, FIRM_SIZES, traineeSeats, type FirmPrices, type FirmSize } from '@/lib/firm';
 import { useAuth } from '../site/AuthContext';
 import Link from 'next/link';
+import { markWantsBuy } from '@/lib/buyFlag';
 
 const INCLUDED = [
     'Spisy, lhůty, klienti a výkazy práce bez omezení počtu spisů',
@@ -68,13 +69,16 @@ export default function LawyerPricing({ bare = false }: { bare?: boolean } = {})
                                 {mode === 'firm' && <li className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />Každý člen s vlastním účtem a vlastními daty</li>}
                             </ul>
                             {account
-                                ? <Link href={mode === 'firm' ? '/kancelar/tym' : '/kancelar/nastaveni'} className={`mt-7 inline-flex justify-center rounded-xl px-4 py-3 text-sm font-bold ${featured ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'}`}>{mode === 'firm' ? 'Otevřít tým' : 'Otevřít předplatné'}</Link>
-                                : <button type="button" onClick={() => openLogin('register')} className={`mt-7 rounded-xl px-4 py-3 text-sm font-bold ${featured ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'}`}>Začít 14 dní zdarma</button>}
+                                ? <Link href={mode === 'firm' ? '/kancelar/tym' : '/kancelar/nastaveni#predplatne'} onClick={markWantsBuy} className={`mt-7 inline-flex justify-center rounded-xl px-4 py-3 text-sm font-bold ${featured ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'}`}>{mode === 'firm' ? 'Otevřít tým' : 'Koupit předplatné'}</Link>
+                                : <div className="mt-7 flex flex-col gap-2">
+                                    <button type="button" onClick={() => { markWantsBuy(); openLogin('register'); }} className={`cursor-pointer rounded-xl px-4 py-3 text-sm font-bold ${featured ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'}`}>Koupit hned</button>
+                                    <button type="button" onClick={() => openLogin('register')} className="cursor-pointer text-sm font-semibold text-indigo-800 underline-offset-2 hover:underline">nebo vyzkoušet 14 dní zdarma</button>
+                                </div>}
                         </div>
                     );
                 })}
             </div>
-            <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-relaxed text-slate-500">Před použitím aplikace vyplníte povinný profil (jméno, evidenční číslo ČAK, kancelář a kontakt). Předplatné lze koupit po jeho vyplnění.</p>
+            <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-relaxed text-slate-500">Před použitím aplikace vyplníte povinný profil (jméno, evidenční číslo ČAK, kancelář a kontakt). Předplatné lze koupit hned, bez zkušební doby, po vyplnění profilu. Po skončení zkušební doby se kancelář otevře až po zaplacení.</p>
         </section>
     );
 }

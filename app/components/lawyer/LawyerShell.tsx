@@ -180,8 +180,8 @@ function Inner({ active, children }: { active: LawyerSection; children: React.Re
                     {locked && (
                         <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
                             <Lock size={18} className="shrink-0" aria-hidden="true" />
-                            <p className="min-w-0 flex-1 leading-relaxed"><strong>Přístup je zamčený.</strong> Předplatné skončilo nebo bylo zrušeno. Svá uložená data si můžete prohlížet a stahovat, ale všechny funkce jsou vypnuté, dokud předplatné nezaplatíte.{lockNote && <span className="mt-1 block font-semibold">Tuto akci nelze provést, dokud je přístup zamčený.</span>}</p>
-                            {active !== 'nastaveni' && <Link href="/kancelar/nastaveni" className="rounded-lg bg-amber-900 px-4 py-2 text-sm font-bold text-white hover:bg-amber-950">Obnovit předplatné</Link>}
+                            <p className="min-w-0 flex-1 leading-relaxed"><strong>Přístup je zamčený.</strong> Zkušební doba nebo předplatné skončilo. Tady si můžete stáhnout svá data a faktury, kancelář se otevře po zaplacení předplatného.{lockNote && <span className="mt-1 block font-semibold">Tuto akci nelze provést, dokud je přístup zamčený.</span>}</p>
+                            <Link href="/kancelar" className="rounded-lg bg-amber-900 px-4 py-2 text-sm font-bold text-white hover:bg-amber-950">Zaplatit předplatné</Link>
                         </div>
                     )}
                     <div
