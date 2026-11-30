@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { startComgatePayment } from '@/lib/payStart';
 import { czk } from '@/lib/lawyer';
 import { PLANS, savingPct, type PlanId, type Prices } from '@/lib/plans';
+import { RECURRING_ENABLED } from '@/lib/paymentFlags';
 
 // Výběr tarifu a zaplacení přes Comgate. Koupit lze jen s vyplněným profilem (kontroluje i databáze).
 export default function BuyPlans({ canBuy = true }: { canBuy?: boolean }) {
@@ -29,7 +30,7 @@ export default function BuyPlans({ canBuy = true }: { canBuy?: boolean }) {
         try {
             const { data, error } = await supabase.rpc('create_lawyer_order', { p_plan: plan });
             if (error) { setMsg(error.message); return; }
-            const pay = await startComgatePayment(String(data), autoRenew);
+            const pay = await startComgatePayment(String(data), RECURRING_ENABLED && autoRenew);
             if (pay.redirected) return;
             setMsg(pay.error ?? 'Platební brána je dočasně nedostupná. Zkuste to prosím za chvíli znovu.');
         } finally { setBusy(null); }
@@ -55,8 +56,8 @@ export default function BuyPlans({ canBuy = true }: { canBuy?: boolean }) {
                     );
                 })}
             </div>
-            <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm text-slate-800"><input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} className="mt-1" /><span>Automaticky obnovovat. Platba kartou se po každém období sama zopakuje ve stejné výši, dokud obnovování nezrušíte v Nastavení (kdykoli, bez udání důvodu).</span></label>
-            <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm text-slate-800"><input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setMsg(''); }} className="mt-1" /><span>Souhlasím s <Link href="/obchodni-podminky" target="_blank" className="font-semibold text-indigo-900 underline">obchodními podmínkami</Link> a beru na vědomí <Link href="/ochrana-osobnich-udaju" target="_blank" className="font-semibold text-indigo-900 underline">zásady ochrany osobních údajů</Link>. Předplatné začne platit dnem zaplacení.</span></label>
+            {RECURRING_ENABLED && <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm text-slate-800"><input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} className="mt-1" /><span>Automaticky obnovovat. Platba kartou se po každém období sama zopakuje ve stejné výši, dokud obnovování nezrušíte v Nastavení (kdykoli, bez udání důvodu).</span></label>}
+            <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm text-slate-800"><input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setMsg(''); }} className="mt-1" /><span>Souhlasím s <Link href="/obchodni-podminky" target="_blank" className="font-semibold text-indigo-900 underline">obchodními podmínkami</Link> a beru na vědomí <Link href="/ochrana-osobnich-udaju" target="_blank" className="font-semibold text-indigo-900 underline">zásady ochrany osobních údajů</Link>. Předplatné začne platit dnem zaplacení.</span></label>
             {!canBuy && <p className="mt-3 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-950">Předplatné si můžete koupit až po vyplnění profilu.</p>}
             {msg && <p role="alert" className="mt-3 text-sm text-rose-800">{msg}</p>}
             <p className="mt-4 text-xs leading-relaxed text-slate-500">Platíte kartou (Visa, Mastercard), přes Google Pay, Apple Pay nebo bankovním převodem. Platby zajišťuje Comgate, a.s. Fakturu vám pošleme e-mailem. <Link href="/doprava-a-platba" target="_blank" className="underline">Doprava a platba</Link></p>

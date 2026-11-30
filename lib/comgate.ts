@@ -1,5 +1,7 @@
 // Komunikace s platební bránou Comgate (protokol v1.0, odpovědi ve formátu application/x-www-form-urlencoded).
 // Údaje obchodníka: COMGATE_MERCHANT (ID obchodu) a COMGATE_SECRET (heslo pro API), COMGATE_TEST=true pro testovací platby.
+import { RECURRING_ENABLED } from './paymentFlags';
+
 const BASE = 'https://payments.comgate.cz/v1.0';
 
 export type ComgateConfig = { merchant: string; secret: string; test: boolean };
@@ -25,9 +27,10 @@ export const toMinor = (czk: number) => String(Math.round(czk * 100));
 export async function createPayment(cfg: ComgateConfig, o: { orderId: string; priceCzk: number; label: string; email: string; initRecurring?: boolean }): Promise<{ transId: string; redirect: string } | null> {
     const r = await call('create', {
         merchant: cfg.merchant, secret: cfg.secret, test: String(cfg.test), price: toMinor(o.priceCzk), curr: 'CZK',
-        label: o.label.slice(0, 16), refId: o.orderId, email: o.email, country: 'CZ', lang: 'cs', method: 'ALL', prepareOnly: 'true', preauth: 'false', ...(o.initRecurring ? { initRecurring: 'true' } : {}),
+        label: o.label.slice(0, 16), refId: o.orderId, email: o.email, country: 'CZ', lang: 'cs', method: 'ALL', prepareOnly: 'true', preauth: 'false', ...(o.initRecurring && RECURRING_ENABLED ? { initRecurring: 'true' } : {}),
     });
-    if (!r || r.code !== '0' || !r.transId || !r.redirect) return null;
+    // Chybu brány zapíšeme do logu (kód a hlášku Comgate, bez citlivých údajů), ať je jasné, proč platba nevznikla
+    if (!r || r.code !== '0' || !r.transId || !r.redirect) { console.error('Comgate create selhalo', r ? { code: r.code, message: r.message } : 'bez odpovědi'); return null; }
     return { transId: r.transId, redirect: r.redirect };
 }
 

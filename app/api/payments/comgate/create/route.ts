@@ -1,3 +1,4 @@
+import { RECURRING_ENABLED } from '@/lib/paymentFlags';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { rateLimited, serviceClient } from '@/lib/serverSupabase';
@@ -23,7 +24,8 @@ export async function POST(req: Request) {
     const { data: order } = await db.from('lawyer_orders').select('id, user_id, plan, price_czk, status').eq('id', orderId).maybeSingle();
     if (!order || order.user_id !== u.user.id || order.status !== 'pending') return NextResponse.json({ error: 'notfound' }, { status: 404 });
 
-    const autoRenew = body?.autoRenew === true;
+    // Opakované platby jen když je Comgate u obchodu povolil (NEXT_PUBLIC_COMGATE_RECURRING=true)
+    const autoRenew = body?.autoRenew === true && RECURRING_ENABLED;
     if (autoRenew) {
         // Souhlas s opakovanou platbou se zaznamená při zahájení; aktivuje se až po zaplacení první platby
         await db.from('lawyer_recurring').upsert({ user_id: u.user.id, plan: order.plan, init_trans: null, active: false, fails: 0, consent_at: new Date().toISOString(), cancelled_at: null, updated_at: new Date().toISOString() });
