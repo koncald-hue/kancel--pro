@@ -124,6 +124,8 @@ export function SiteFooter() {
                         </Link>
                         <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-400">Spisy, lhůty, klienti a výkazy práce v jedné aplikaci pro advokáty a advokátní kanceláře.</p>
                         <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-xs text-slate-300 ring-1 ring-white/10"><Lock size={13} className="text-amber-300" aria-hidden="true" /> Data šifrovaně v EU</p>
+                        {/* Loga platební brány a karetních asociací: vyžaduje je poskytovatel platební brány */}
+                        <a href="https://www.comgate.eu" target="_blank" rel="noopener" title="Platební brána Comgate" className="mt-5 block opacity-80 transition-opacity hover:opacity-100"><Image src="/platby-loga-comgate-v2.png" alt="Platby zajišťuje Comgate · Visa · Mastercard · Google Pay · Apple Pay" width={1020} height={100} unoptimized className="h-7 w-auto max-w-full" /></a>
                     </div>
 
                     <FooterColumn title="Aplikace" links={[['/funkce', 'Funkce'], ['/pro-klienty', 'Pro klienty'], ['/cenik', 'Ceník'], ['/zabezpeceni', 'Zabezpečení'], ['/navody', 'Návody']]} />
@@ -148,10 +150,6 @@ export function SiteFooter() {
                         {LANDINGS.map((l) => <li key={l.slug}><Link href={`/${l.slug}`} className={FOOT_LINK}>{l.kicker}</Link></li>)}
                     </ul>
                 </nav>
-
-                <div className="mt-6 flex justify-center lg:justify-start">
-                    <a href="https://www.comgate.eu" target="_blank" rel="noopener" className="inline-block rounded-lg bg-white px-3 py-2"><Image src="/platby-loga-comgate-v2.png" alt="Platby zajišťuje Comgate · Visa · Mastercard · Google Pay · Apple Pay" width={1020} height={100} className="h-7 w-auto max-w-full" /></a>
-                </div>
 
                 <div className="mt-6 flex flex-col gap-2 text-xs leading-relaxed text-slate-500 lg:flex-row lg:items-start lg:justify-between">
                     <p className="max-w-3xl">Kancelář slouží k organizaci práce a nenahrazuje právní poradenství ani úsudek advokáta. Lhůty a výpočty jsou pomůckou ke kontrole. Ukázky rozhraní obsahují smyšlená jména a údaje.</p>
