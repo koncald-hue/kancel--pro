@@ -12,7 +12,7 @@ type Opt = { id: string; label: string };
 type Options = { cities: string[]; years: Opt[]; areas: Opt[] };
 type Office = { cities: string[]; years: string[]; areas: string[]; positions: number; pay: string; hours: string; note: string; lastSeenAt: string | null };
 type Candidate = { id: string; year: string; faculty: string; cities: string[]; areas: string[]; hours: string; available_from: string | null; about: string; created_at: string; interest: 'pending' | 'accepted' | 'declined' | null; contact: { name: string; email: string; linkedin: string } | null };
-type State = { office: Office | null; candidates: Candidate[]; options: Options };
+type State = { office: Office | null; candidates: Candidate[]; options: Options; profileCities?: string[]; profileCity?: string };
 
 const ERRORS: Record<string, string> = {
     cities: 'Vyberte aspoň jedno město.', years: 'Vyberte aspoň jeden ročník.', pay: 'Uveďte odměnu (např. 180 Kč/h).', paid: 'Výběr je jen pro placené stáže.', terms: 'Potvrďte prosím podmínky.',
@@ -42,12 +42,15 @@ export default function InternsCard() {
     const [busy, setBusy] = useState('');
     const [msg, setMsg] = useState('');
     const [notes, setNotes] = useState<Record<string, string>>({});
+    const [moreCities, setMoreCities] = useState(false);
 
     const apply = useCallback((r: Awaited<ReturnType<typeof call>>) => {
         if (!r.ok || !r.d.options) { setLoadErr(STATUS_ERRORS[r.status] ?? 'Kandidáty se nepodařilo načíst.'); return; }
         setSt(r.d as State);
         const o = r.d.office;
         if (o) setF((x) => ({ ...x, cities: o.cities, years: o.years, areas: o.areas, positions: String(o.positions), pay: o.pay, hours: o.hours, note: o.note, paid: true, terms: true }));
+        // Nová poptávka: město ze sídla v profilu
+        else if (r.d.profileCities?.length) setF((x) => ({ ...x, cities: r.d.profileCities ?? [] }));
     }, []);
     useEffect(() => {
         let alive = true;
@@ -101,7 +104,14 @@ export default function InternsCard() {
             {showForm && (
                 <form onSubmit={save} className="mt-4 space-y-3">
                     <fieldset><legend className="text-sm font-semibold text-slate-800">Kde *</legend>
+                        {st.profileCities?.length && !moreCities ? (
+                            <p className="mt-1.5 text-sm text-slate-700">{f.cities.join(', ')} <span className="text-slate-500">(podle sídla v profilu)</span> <button type="button" onClick={() => setMoreCities(true)} className="ml-1 cursor-pointer font-semibold text-indigo-800 underline">Přidat další město nebo práci na dálku</button></p>
+                        ) : (
+                        <>
+                        {!st.profileCities?.length && st.profileCity && <p className="mt-1 text-xs text-slate-500">Sídlo v profilu ({st.profileCity}) neodpovídá žádnému městu v nabídce, vyberte nejbližší.</p>}
                         <div className="mt-1.5 flex flex-wrap gap-1.5">{st.options.cities.map((c) => <label key={c} className={chip(f.cities.includes(c))}><input type="checkbox" className="sr-only" checked={f.cities.includes(c)} onChange={() => setF({ ...f, cities: toggle(f.cities, c) })} />{c}</label>)}</div>
+                        </>
+                        )}
                     </fieldset>
                     <fieldset><legend className="text-sm font-semibold text-slate-800">Ročník *</legend>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">{st.options.years.map((y) => <label key={y.id} className={chip(f.years.includes(y.id))}><input type="checkbox" className="sr-only" checked={f.years.includes(y.id)} onChange={() => setF({ ...f, years: toggle(f.years, y.id) })} />{y.label}</label>)}</div>

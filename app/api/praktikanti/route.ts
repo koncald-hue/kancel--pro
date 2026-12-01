@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { rateLimited, serviceClient } from '@/lib/serverSupabase';
 import { mfaBlocked } from '@/lib/serverMfa';
+import { cityOf } from '@/lib/directory';
 
 // Praktikanti ze Studuj právo přímo v Kanceláři: poptávka, předvybraní kandidáti a „Mám zájem“.
 // Prohlížeč mluví jen s Kanceláří; ta ověří advokáta (aktivní přístup, profil ověřený v registru ČAK) a se Studuj právo
@@ -30,6 +31,14 @@ async function lawyer(req: Request): Promise<Me | NextResponse> {
     return { userId: u.user.id, access };
 }
 
+/** Město sídla z profilu přiřazené k číselníku měst Studuj právo ("Praha 1" -> Praha). Prázdné, když nesedí žádné. */
+function profileCities(office: unknown, options: unknown): string[] {
+    const city = cityOf(typeof office === 'string' ? office : '').toLowerCase();
+    const list = Array.isArray(options) ? options.filter((c): c is string => typeof c === 'string') : [];
+    const hit = list.find((c) => c !== 'Na dálku' && city && (city === c.toLowerCase() || city.startsWith(`${c.toLowerCase()} `)));
+    return hit ? [hit] : [];
+}
+
 async function partner(path: string, init?: RequestInit): Promise<NextResponse> {
     const secret = process.env.PARTNER_SECRET;
     if (!secret) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
@@ -47,7 +56,11 @@ async function partner(path: string, init?: RequestInit): Promise<NextResponse> 
 export async function GET(req: Request) {
     const me = await lawyer(req);
     if (me instanceof NextResponse) return me;
-    return partner(`?user=${me.userId}`);
+    const res = await partner(`?user=${me.userId}`);
+    if (!res.ok) return res;
+    // Město předvyplníme ze sídla v profilu, advokát ho znovu nezadává
+    const d = (await res.json()) as { options?: { cities?: unknown } };
+    return NextResponse.json({ ...d, profileCities: profileCities(me.access.office, d.options?.cities), profileCity: cityOf(String(me.access.office ?? '')) }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: Request) {
