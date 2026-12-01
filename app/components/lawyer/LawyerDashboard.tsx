@@ -11,7 +11,7 @@ import TeamTasksCard from './TeamTasksCard';
 import { RadarPanel } from './RadarEvents';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarClock, Clock3, FolderOpen, Plus, ShieldAlert, Users } from 'lucide-react';
+import { CalendarClock, Clock3, FolderOpen, Inbox, Megaphone, Plus, ShieldAlert, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import AttentionAlerts from './AttentionAlerts';
 import { collectDeadlines, loadAllDeadlines, type CaseDeadline } from '@/lib/caseFile';
@@ -128,6 +128,8 @@ export default function LawyerDashboard() {
                 <Link href="/kancelar/veci" className={ghostBtn}><Plus size={15} /> Nový spis</Link>
                 <Link href="/kancelar/klienti" className={ghostBtn}><Users size={15} /> Klient</Link>
                 <Link href="/kancelar/vykazy" className={ghostBtn}><Clock3 size={15} /> Zapsat čas</Link>
+                <Link href="/kancelar/poptavky" className={ghostBtn}><Inbox size={15} /> Noví klienti</Link>
+                <Link href="/kancelar/nastaveni#klienti" className={ghostBtn}><Megaphone size={15} /> Inzerát a praktikanti</Link>
             </div>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-5">
