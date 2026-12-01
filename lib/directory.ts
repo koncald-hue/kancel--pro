@@ -59,8 +59,9 @@ export function validatePartnerInquiry(body: Record<string, unknown>): { ok: tru
     return { ok: true, value: { directoryId, name, email, phone, message, area: isArea(body.area) ? body.area : null, region: isRegion(body.region) ? body.region : null, district: clean(body.district, 60), ref: ref || null } };
 }
 
-export type DirectoryRow = { directory_id: string; display_name: string | null; register_name: string | null; bar_number: string | null; office: string | null; profession: string | null; directory_areas: string[] | null; directory_regions: string[] | null; directory_consult: string | null; directory_bio: string | null; avatar_small: string | null; website: string | null };
-export type DirectoryLawyer = { id: string; name: string; bar: string; city: string; areas: string[]; regions: string[]; consult: string; bio: string; photo: string | null; website: string };
+export type DirectoryRow = { directory_id: string; display_name: string | null; register_name: string | null; bar_number: string | null; office: string | null; profession: string | null; directory_areas: string[] | null; directory_regions: string[] | null; directory_consult: string | null; directory_bio: string | null; avatar_small: string | null; website: string | null; ico?: string | null };
+// office (sídlo) a IČO jsou veřejné údaje z registru advokátů; člověk je vidí dřív, než advokátovi poptávku pošle
+export type DirectoryLawyer = { id: string; name: string; bar: string; city: string; office: string; ico: string; areas: string[]; regions: string[]; consult: string; bio: string; photo: string | null; website: string };
 
 /** Z adresy kanceláře vezme město (poslední část za čárkou, bez PSČ). */
 export function cityOf(office: string): string {
@@ -76,6 +77,8 @@ export function toDirectoryLawyer(r: DirectoryRow): DirectoryLawyer {
         name: (r.display_name || r.register_name || '').trim(),
         bar: r.profession === 'advokat' ? (r.bar_number ?? '').trim() : '',
         city: cityOf(r.office ?? ''),
+        office: (r.office ?? '').trim(),
+        ico: /^\d{8}$/.test((r.ico ?? '').trim()) ? (r.ico ?? '').trim() : '',
         areas: (r.directory_areas ?? []).filter(isArea),
         regions: (r.directory_regions ?? []).filter(isRegion),
         consult: (r.directory_consult ?? '').trim(),
@@ -91,8 +94,8 @@ export function decisionMail(kind: 'accepted' | 'declined' | 'expired', o: { cli
     const sign = ['', 'Studuj právo (zprávu odeslala aplikace Kancelář Pro)'];
     if (kind === 'accepted') {
         const contact = [o.lawyerEmail, o.lawyerPhone].filter(Boolean).join(', ');
-        return { subject: `Advokát ${o.lawyerName} přijal vaši poptávku`, text: [hi, '', `advokát ${o.lawyerName} si vaši poptávku přečetl a ozve se vám.`, ...(contact ? [`Kontakt: ${contact}`] : []), '', 'Cenu a další postup si domluvíte přímo s advokátem. Studuj právo ani Kancelář Pro za zprostředkování nic neúčtují.', ...sign].join('\n') };
+        return { subject: `Advokát ${o.lawyerName} přijal vaši poptávku`, text: [hi, '', `advokát ${o.lawyerName} si vaši poptávku přečetl a ozve se vám.`, ...(contact ? [`Kontakt: ${contact}`] : []), '', 'Cenu právních služeb a další postup si domluvíte přímo s advokátem. Poplatek za odeslání poptávky patří Studuj právo, advokát z něj nic nedostává.', ...sign].join('\n') };
     }
     const why = kind === 'declined' ? `advokát ${o.lawyerName} vaši věc bohužel nemůže převzít (nejčastěji kvůli kapacitě nebo oboru).` : `advokát ${o.lawyerName} na vaši poptávku do ${PARTNER_REPLY_DAYS} dnů neodpověděl.`;
-    return { subject: kind === 'declined' ? 'Advokát nemůže vaši věc převzít' : 'Advokát zatím neodpověděl', text: [hi, '', why, '', `Můžete si vybrat jiného advokáta: ${o.catalogUrl}`, '', 'Pokud vám běží lhůta, neotálejte.', ...sign].join('\n') };
+    return { subject: kind === 'declined' ? 'Advokát nemůže vaši věc převzít' : 'Advokát zatím neodpověděl', text: [hi, '', why, '', 'Poplatek za odeslání poptávky vám vrátíme do několika dnů stejnou cestou, jakou jste platili. Přijde vám o tom e-mail ze Studuj právo.', '', `Můžete si vybrat jiného advokáta: ${o.catalogUrl}`, '', 'Pokud vám běží lhůta, neotálejte.', ...sign].join('\n') };
 }

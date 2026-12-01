@@ -64,7 +64,7 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
                         </li>
                     ))}
                 </ol>
-                <p className="mt-3 text-xs leading-relaxed text-slate-500"><strong>Za poptávky nic neplatíte</strong> a nikomu neplatíte podíl z odměny. Studuj právo vás nedoporučuje ani nijak neřadí, jen ukazuje katalog. Cenu služeb si domluvíte přímo s klientem, jako u každé jiné poptávky.</p>
+                <p className="mt-3 text-xs leading-relaxed text-slate-500"><strong>Za poptávky nic neplatíte</strong> a nikomu neplatíte podíl z odměny. Zájemce platí Studuj právo malý poplatek za odeslání poptávky (odfiltruje nevážné dotazy); když poptávku odmítnete nebo do 5 dnů neodpovíte, vrátíme mu ho. V katalogu se zobrazí i adresa sídla a IČO z vašeho profilu. Studuj právo vás nedoporučuje ani nijak neřadí, jen ukazuje katalog. Cenu služeb si domluvíte přímo s klientem, jako u každé jiné poptávky.</p>
 
                 {access.profession === 'jiny' ? (
                     <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">Katalog na Studuj právo je jen pro advokáty zapsané u ČAK. V profilu máte uvedeno „Jiný právník“, proto se v něm nezobrazujete.</p>

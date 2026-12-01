@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const area = sp.get('area'); const region = sp.get('region');
     const today = new Date().toISOString().slice(0, 10);
     let q = db.from('lawyer_access')
-        .select('directory_id, display_name, register_name, bar_number, office, profession, directory_areas, directory_regions, directory_consult, directory_bio, avatar_small, website')
+        .select('directory_id, display_name, register_name, bar_number, office, profession, directory_areas, directory_regions, directory_consult, directory_bio, avatar_small, website, ico')
         .eq('directory_listed', true).eq('verification_status', 'verified').eq('profession', 'advokat').in('status', ['active', 'trial'])
         .or(`until.is.null,until.gte.${today}`).limit(300);
     // Kdo si obory nebo kraje nevybral, ukazuje se u všech oborů a v celé ČR
