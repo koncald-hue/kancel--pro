@@ -25,7 +25,7 @@ const CMP: [string, string, string][] = [
     ['Data o klientech', 'Rozeseta po složkách a schránkách', 'Na jednom místě, šifrovaná'],
 ];
 
-const ALSO = ['Noví klienti ze Studuj právo', 'Datové schránky', 'E-mail ve spisu', 'Podpis dokumentů', 'Vzory ve Wordu', 'Insolvenční rejstřík', 'ARES a katastr', 'Import z Excelu', 'Práce v týmu'];
+const ALSO = ['Noví klienti, koncipienti a stážisté ze Studuj právo', 'Datové schránky', 'E-mail ve spisu', 'Podpis dokumentů', 'Vzory ve Wordu', 'Insolvenční rejstřík', 'ARES a katastr', 'Import z Excelu', 'Práce v týmu'];
 
 export default function LawyerLanding({ initialPrices, reviews }: { initialPrices?: Prices; reviews?: ReactNode }) {
     return (
@@ -57,8 +57,8 @@ export default function LawyerLanding({ initialPrices, reviews }: { initialPrice
             <section id="novi-klienti" className="scroll-mt-20 bg-emerald-700 px-4 py-16 text-white sm:px-6 sm:py-20" aria-labelledby="klienti-title">
                 <div className="mx-auto max-w-6xl">
                     <p className="text-sm font-semibold text-emerald-200">V ceně předplatného</p>
-                    <h2 id="klienti-title" className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Kancelář vám přivede nové klienty. Bez provizí.</h2>
-                    <p className="mt-4 max-w-3xl text-lg leading-relaxed text-emerald-50">Na studujpravo.cz se lidé dozvědí, jaký mají právní problém a co s ním dělat: v poradně, v článcích a v návodech k životním situacím (výpověď z bytu, rozvod, pokuta, dluh, pracovní spor). Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje a pošle mu poptávku. S Kanceláří Pro jste v něm i vy.</p>
+                    <h2 id="klienti-title" className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Kancelář Pro a Studuj právo vám najdou klienty, koncipienty i stážisty. Bez provizí.</h2>
+                    <p className="mt-4 max-w-3xl text-lg leading-relaxed text-emerald-50">Na studujpravo.cz se lidé dozvědí, jaký mají právní problém a co s ním dělat: v poradně, v článcích a v návodech k životním situacím (výpověď z bytu, rozvod, pokuta, dluh, pracovní spor). Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje a pošle mu poptávku. S Kanceláří Pro jste v něm i vy. Hledáte koncipienta, právníka nebo stážistu? Inzerát zadáte přímo v aplikaci a uvidí ho studenti a absolventi práv na Studuj právo.</p>
                     <ol className="mt-10 grid gap-4 sm:grid-cols-3">
                         {[
                             ['Člověk se zeptá v poradně', 'Popíše svůj problém. Když je potřeba advokát, pošleme mu katalog advokátů z jeho oboru a kraje.'],
@@ -73,7 +73,7 @@ export default function LawyerLanding({ initialPrices, reviews }: { initialPrice
                         ))}
                     </ol>
                     <ul className="mt-8 grid gap-2 text-sm text-emerald-50 sm:grid-cols-3">
-                        {['Žádná provize ani platba za poptávku: celý honorář je váš', 'Píšou jen ti, kdo to myslí vážně: zájemce popíše věc a za odeslání zaplatí Studuj právo (když nepřijmete, vrací se mu)', 'Nechcete nové klienty? Katalog si vypnete jedním kliknutím'].map((t) => <li key={t} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-200" aria-hidden="true" />{t}</li>)}
+                        {['Žádná provize ani platba za poptávku: celý honorář je váš', 'Píšou jen ti, kdo to myslí vážně: zájemce popíše věc a za odeslání zaplatí Studuj právo (když nepřijmete, vrací se mu)', 'Inzeráty na koncipienty, právníky a stážisty jsou zdarma, topování stojí 99 Kč na 14 dní. Nechcete nové klienty? Katalog si vypnete jedním kliknutím'].map((t) => <li key={t} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-200" aria-hidden="true" />{t}</li>)}
                     </ul>
                     <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
                         <StartButton light />

@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, Loader2, Megaphone, Search, UserPlus } from 'lucide-react';
+import { Check, Copy, ExternalLink, Loader2, Search, UserPlus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { inputCls, primaryBtn, ghostBtn } from '../situation/caseUi';
-import { DIRECTORY_AREAS, DIRECTORY_REGIONS, PARTNER_REPLY_DAYS, cityOf } from '@/lib/directory';
+import { DIRECTORY_AREAS, DIRECTORY_REGIONS, PARTNER_REPLY_DAYS } from '@/lib/directory';
 import type { LawyerAccess } from '@/lib/lawyer';
 import InternsCard from './InternsCard';
+import JobAdsCard from './JobAdsCard';
 
 type Dir = { directory_listed?: boolean; directory_areas?: string[]; directory_regions?: string[]; directory_consult?: string; directory_bio?: string; job_code?: string | null };
 const STUDUJPRAVO = 'https://studujpravo.cz';
@@ -22,18 +23,8 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
     const [bio, setBio] = useState(a.directory_bio ?? '');
     const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState('');
-    const [jobCode, setJobCode] = useState(a.job_code ?? '');
-    const [copied, setCopied] = useState(false);
     const profileOk = access.verification_status === 'verified';
     const directoryId = String((access as LawyerAccess & { directory_id?: string | null }).directory_id ?? '');
-    // Veřejné údaje kanceláře z profilu (registr advokátů): na Studuj právo se jimi předvyplní inzerát i poptávka praktikanta,
-    // aby je advokát nepsal znovu. Kontaktní e-mail ani telefon se do odkazu nedávají.
-    const x = access as LawyerAccess & { firm_name?: string | null; display_name?: string | null; register_name?: string | null; bar_number?: string | null; office?: string | null; ico?: string | null; website?: string | null };
-    const prefill = new URLSearchParams(Object.entries({
-        firma: (x.firm_name || x.display_name || x.register_name || '').trim(), cak: (x.bar_number ?? '').trim(), adresa: (x.office ?? '').trim(),
-        ico: (x.ico ?? '').trim(), web: (x.website ?? '').trim(), mesto: cityOf(x.office ?? ''),
-    }).filter(([, v]) => v)).toString();
-
     const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
     async function save(nextListed = listed) {
@@ -44,12 +35,6 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
         if (error) { setMsg(/save_directory|find the function/i.test(error.message) ? 'Katalog ještě není zapnutý v databázi (chybí spuštění 20261123_35_katalog-advokatu.sql).' : error.message); return; }
         setListed(nextListed);
         setMsg(nextListed ? 'Uloženo. Jste v katalogu na Studuj právo (změna se tam projeví do pár minut).' : 'Uloženo. V katalogu nejste a nové poptávky ze Studuj právo vám nepřijdou.');
-    }
-
-    async function getCode() {
-        const { data, error } = await supabase.rpc('ensure_job_code');
-        if (error) { setMsg(/ensure_job_code|find the function/i.test(error.message) ? 'Kód ještě není zapnutý v databázi (chybí spuštění 20261123_35_katalog-advokatu.sql).' : error.message); return; }
-        setJobCode(String(data ?? ''));
     }
 
     const chip = (on: boolean) => `cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'border-indigo-700 bg-indigo-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-400'}`;
@@ -109,19 +94,7 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
                 {msg && <p className="mt-3 text-sm font-medium text-slate-700" role="status">{msg}</p>}
             </section>
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-label="Inzerce na Studuj právo">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><Megaphone size={18} className="text-indigo-800" aria-hidden="true" /> Hledáte koncipienta nebo asistenta? Topování zdarma</h2>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">Na Studuj právo čtou nabídky práce studenti a absolventi práv. Inzerovat tam může každý zdarma; s předplatným Kanceláře Pro máte zdarma i topování (14 dní nahoře v seznamu, jinak 399 Kč). Při přidání nabídky zaškrtněte topování a vložte tento kód.</p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {jobCode ? (
-                        <>
-                            <code className="rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm font-bold text-slate-900">{jobCode}</code>
-                            <button type="button" onClick={() => { void navigator.clipboard?.writeText(jobCode); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }} className={ghostBtn}><Copy size={15} /> {copied ? 'Zkopírováno' : 'Kopírovat'}</button>
-                            <a href={`${STUDUJPRAVO}/nabidky-prace/pridat?kod=${encodeURIComponent(jobCode)}${prefill ? `&${prefill}` : ''}`} target="_blank" rel="noopener noreferrer" className={ghostBtn}>Přidat nabídku <ExternalLink size={13} /></a>
-                        </>
-                    ) : <button type="button" onClick={() => void getCode()} className={primaryBtn}>Získat kód pro inzerci</button>}
-                </div>
-            </section>
+            <JobAdsCard />
 
             <InternsCard />
         </>
