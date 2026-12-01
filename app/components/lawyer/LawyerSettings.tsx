@@ -68,7 +68,7 @@ export default function LawyerSettings() {
     // Odkaz /kancelar/nastaveni#sifrovani otevře rovnou Zabezpečení se šifrovacím heslem, #klienti katalog na Studuj právo
     const [sec, setSec] = useState<'ucet' | 'klienti' | 'predplatne' | 'aplikace' | 'propojeni' | 'zabezpeceni'>(() => {
         const h = typeof window === 'undefined' ? '' : window.location.hash;
-        return h === '#sifrovani' ? 'zabezpeceni' : h === '#klienti' ? 'klienti' : h === '#predplatne' ? 'predplatne' : 'ucet';
+        return h === '#sifrovani' ? 'zabezpeceni' : h === '#klienti' || h === '#praktikanti' ? 'klienti' : h === '#predplatne' ? 'predplatne' : 'ucet';
     });
     const [firm, setFirm] = useState(access.firm_name);
     const [rate, setRate] = useState(String(access.default_rate || ''));

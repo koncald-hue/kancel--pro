@@ -7,6 +7,7 @@ import { Building2, Check, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { ROLE_HELP, ROLE_LABELS, canManageFirm, type FirmOverview, type FirmRole } from '@/lib/firm';
 import { ghostBtn, inputCls, primaryBtn } from '../situation/caseUi';
+import FirmLogoCard from './FirmLogoCard';
 
 const dateCz = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('cs-CZ') : '–');
 
@@ -43,11 +44,14 @@ export default function FirmSettings() {
 
     if (overview === undefined) return <p className="text-sm text-slate-500" role="status">Načítám…</p>;
     if (overview === null) return (
+        <div className="space-y-5">
+        <FirmLogoCard canEdit />
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><Building2 size={18} className="text-indigo-700" /> Kancelář</h2>
             <p className="mt-2 text-sm text-slate-600">Zatím nejste členem žádné kanceláře. Kancelář můžete založit nebo se k ní připojit pozvánkou v záložce Tým.</p>
             <Link href="/kancelar/tym" className={`${primaryBtn} mt-4 inline-flex`}>Otevřít Tým</Link>
         </section>
+        </div>
     );
 
     const f = overview.firm;
@@ -57,6 +61,7 @@ export default function FirmSettings() {
 
     return (
         <div className="space-y-5">
+            <FirmLogoCard canEdit={canManageFirm(role)} />
             <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-label="Kancelář">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><Building2 size={18} className="text-indigo-700" /> {f.name}</h2>
                 <p className="mt-1 text-sm text-slate-600">Vaše role: <strong>{ROLE_LABELS[role]}</strong>. {ROLE_HELP[role]}</p>

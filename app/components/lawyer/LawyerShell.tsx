@@ -19,6 +19,7 @@ import { useAuth } from '../site/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { ROLE_LABELS } from '@/lib/firm';
 import { LogoSvg } from '@/lib/logo';
+import { LOGO_EVENT, isLogoData } from '@/lib/firmLogo';
 
 export type LawyerSection = 'prehled' | 'veci' | 'klienti' | 'poptavky' | 'katastr' | 'insolvence' | 'rejstriky' | 'infosoud' | 'hlidac' | 'schranka' | 'knihovna' | 'vykazy' | 'faktury' | 'cenik' | 'platby' | 'export' | 'import' | 'email' | 'penize' | 'kalkulacky' | 'chat' | 'tym' | 'sablony' | 'epr' | 'stret' | 'uschovy' | 'doplnky' | 'denik' | 'anonymizer' | 'plne-moci' | 'subjekty' | 'archiv' | 'kalendar' | 'ukoly' | 'nastaveni';
 type Item = readonly [LawyerSection, string, string, LucideIcon];
@@ -64,6 +65,15 @@ function Inner({ active, children }: { active: LawyerSection; children: React.Re
         supabase.rpc('firm_overview').then(({ data, error }) => { const f = (data as { firm?: { name: string; role: 'owner' | 'admin' | 'member' } } | null)?.firm; if (!cancelled && !error && f) setFirm({ name: f.name, role: f.role }); });
         return () => { cancelled = true; };
     }, []);
+    // Logo kanceláře (společné pro členy kanceláře) místo značky Kancelář Pro; po změně v Nastavení se načte znovu
+    const [logo, setLogo] = useState('');
+    useEffect(() => {
+        let alive = true;
+        const load = () => { void Promise.resolve(supabase.rpc('my_firm_logo')).then(({ data }) => { if (alive) setLogo(isLogoData(data) ? data : ''); }); };
+        load();
+        window.addEventListener(LOGO_EVENT, load);
+        return () => { alive = false; window.removeEventListener(LOGO_EVENT, load); };
+    }, []);
     const [open, setOpen] = useState(false);
     // Sbalené skupiny menu: pamatuje si je prohlížeč; skupina s otevřenou stránkou je rozbalená vždy
     const [unfolded, setUnfolded] = useState<string[]>([]);
@@ -108,7 +118,10 @@ function Inner({ active, children }: { active: LawyerSection; children: React.Re
     const sidebar = (
         <div className="flex h-full flex-col">
             <div className="flex items-center gap-3 px-5 py-5">
-                <LogoSvg size={36} radius={9} />
+                {logo
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={logo} alt={access.firm_name ? `Logo: ${access.firm_name}` : 'Logo kanceláře'} className="max-h-10 max-w-[96px] shrink-0 object-contain" />
+                    : <LogoSvg size={36} radius={9} />}
                 <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-slate-900">{name}</p>
                     <p className="truncate text-xs text-slate-500">{subtitle}</p>

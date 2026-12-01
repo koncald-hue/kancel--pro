@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, GraduationCap, Loader2, Megaphone, Search, UserPlus } from 'lucide-react';
+import { Check, Copy, ExternalLink, Loader2, Megaphone, Search, UserPlus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { inputCls, primaryBtn, ghostBtn } from '../situation/caseUi';
 import { DIRECTORY_AREAS, DIRECTORY_REGIONS, PARTNER_REPLY_DAYS, cityOf } from '@/lib/directory';
 import type { LawyerAccess } from '@/lib/lawyer';
+import InternsCard from './InternsCard';
 
 type Dir = { directory_listed?: boolean; directory_areas?: string[]; directory_regions?: string[]; directory_consult?: string; directory_bio?: string; job_code?: string | null };
 const STUDUJPRAVO = 'https://studujpravo.cz';
@@ -122,11 +123,7 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
                 </div>
             </section>
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-label="Praktikanti ze Studuj právo">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><GraduationCap size={18} className="text-indigo-800" aria-hidden="true" /> Hledáte praktikanta na placenou stáž?</h2>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">Na Studuj právo se studenti práv hlásí o placenou stáž. Vyberete město, ročník a obor a uvidíte předvybrané studenty (bez neaktuálních životopisů). Kontakt dostanete, když student o vaši stáž stojí. Údaje kanceláře vám předvyplníme z profilu.</p>
-                <a href={`${STUDUJPRAVO}/staze${prefill ? `?${prefill}` : ''}#kancelare`} target="_blank" rel="noopener noreferrer" className={`${ghostBtn} mt-3`}>Chci vidět kandidáty <ExternalLink size={13} /></a>
-            </section>
+            <InternsCard />
         </>
     );
 }
