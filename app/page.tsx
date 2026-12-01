@@ -6,7 +6,7 @@ import { JsonLd, organizationLd, softwareLd } from '@/lib/seo/jsonLd';
 
 export const metadata: Metadata = {
     title: 'Software pro advokáty: spisy, lhůty a faktury | Kancelář Pro',
-    description: 'Software pro advokáty: spisy, lhůty, datové schránky, výkazy a faktury na jednom místě. A noví klienti ze Studuj právo, bez provizí. 14 dní zdarma.',
+    description: 'Software pro advokáty: spisy, lhůty, datové schránky, výkazy a faktury na jednom místě. A noví klienti, koncipienti a stážisté ze Studuj právo, bez provizí. 14 dní zdarma.',
     alternates: { canonical: '/' },
 };
 
