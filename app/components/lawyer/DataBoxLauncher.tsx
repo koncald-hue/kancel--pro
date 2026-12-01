@@ -5,7 +5,7 @@ import { MailCheck, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { decryptText } from '@/lib/e2ee';
 import { useMasterKey } from '@/lib/useE2ee';
-import { getSession, reapExpired } from '@/lib/isdsSession';
+import { dropSession, getSession, reapExpired, touchSession } from '@/lib/isdsSession';
 import { isdsApi } from '@/lib/isdsClient';
 import { newCount, openRequestCount, setReceived, subscribeBox } from '@/lib/dataBoxState';
 import LawyerDataBox from './LawyerDataBox';
@@ -23,7 +23,7 @@ export default function DataBoxLauncher() {
     useEffect(() => { if (requests !== seenRequests.current) { seenRequests.current = requests; const t = window.setTimeout(() => setOpen(true), 0); return () => window.clearTimeout(t); } }, [requests]);
 
     // Průběžné zjišťování nových zpráv pro odznak na ikoně. Mobilní klíč se kvůli tomu NEpřihlašuje (nechodilo by oznámení v telefonu):
-    // kontroluje se jen, když už je přihlášení platné. Pozadí relaci neprodlužuje, nečinná se po limitu odhlásí.
+    // kontroluje se jen, když už je přihlášení platné. Úspěšná kontrola relaci prodlužuje (nejdéle 8 hodin od přihlášení), nečinná se po limitu odhlásí.
     useEffect(() => {
         if (!master) return;
         let alive = true;
@@ -38,6 +38,8 @@ export default function DataBoxLauncher() {
                 let res;
                 if (cred.method === 'mobile_key') { const sess = getSession(a.id); if (!sess) continue; res = await isdsApi({ action: 'list', env: a.env, session: sess.value, received: true, from }); }
                 else res = await isdsApi({ action: 'list', env: a.env, login: cred.login, password: cred.password, received: true, from });
+                // Úspěšná kontrola prodlouží i místní platnost přihlášení Mobilním klíčem (ISDS ji touto kontrolou drží také); 401 = vypršelo
+                if (cred.method === 'mobile_key') { if (res.ok) touchSession(a.id); else if (res.status === 401) dropSession(a.id); }
                 if (res.ok && alive) setReceived(a.id, (res.json.records as never[]) ?? []);
             }
         };

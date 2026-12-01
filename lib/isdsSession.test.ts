@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reapExpired, IDLE_LIMIT_MS, dropSession, endAllSessions, getSession, hasSessions, putSession, touchSession } from './isdsSession';
+import { reapExpired, IDLE_LIMIT_MS, MAX_SESSION_MS, dropSession, endAllSessions, getSession, hasSessions, putSession, touchSession } from './isdsSession';
 
 describe('data box sessions', () => {
     it('keeps a session while it is used and expires it after idle time', () => {
@@ -9,6 +9,12 @@ describe('data box sessions', () => {
         expect(getSession('a', 1000 + IDLE_LIMIT_MS * 1.5)?.value).toBe('cookie1');
         expect(getSession('a', 1000 + IDLE_LIMIT_MS * 3)).toBeNull();
         expect(hasSessions()).toBe(false);
+    });
+    it('keeps a regularly used session but never longer than the absolute limit', () => {
+        putSession('c', 'prod', 'c3', 0);
+        for (let t = 10 * 60_000; t < MAX_SESSION_MS; t += 10 * 60_000) touchSession('c', t);
+        expect(getSession('c', MAX_SESSION_MS - 1000)?.value).toBe('c3');
+        expect(getSession('c', MAX_SESSION_MS + 1000)).toBeNull();
     });
     it('logs out every session on sign-out', async () => {
         putSession('a', 'prod', 'c1'); putSession('b', 'test', 'c2');
