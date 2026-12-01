@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { confirmAction } from '@/lib/confirm';
 import AdminBilling from './AdminBilling';
 import AdminFirms from './AdminFirms';
+import AdminFoundingCodes from './AdminFoundingCodes';
 import AdminGrantPackage from './AdminGrantPackage';
 import AdminIsir from './AdminIsir';
 import AdminLawyers from './AdminLawyers';
@@ -45,6 +46,7 @@ export default function LawyerAdmin() {
             <p className="mt-1 text-sm text-slate-600">Přehled všech uživatelů s jejich profily, ceny a objednávky. Přístup se po zaplacení aktivuje sám, ruční aktivace je jen nouzová.</p>
             {message && <p role="alert" className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-slate-800">{message}</p>}
 
+            <div className="mt-6"><AdminFoundingCodes emailOf={(id) => rows.find((r) => r.user_id === id)?.email ?? ''} /></div>
             <AdminGrantPackage onDone={() => setReload((n) => n + 1)} />
             <AdminIsir />
             <AdminFirms rows={rows} onDone={() => setReload((n) => n + 1)} />

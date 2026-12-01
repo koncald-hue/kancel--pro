@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Briefcase, CalendarClock, Clock, CreditCard, Loader2, MessagesSquare, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../site/AuthContext';
@@ -14,6 +14,7 @@ import AuthForm from '../site/AuthForm';
 import MfaChallenge from './MfaChallenge';
 import { useMfaState } from '@/lib/mfa';
 import { LogoSvg } from '@/lib/logo';
+import { captureFoundingCode, FOUNDING_KEY, forgetFoundingCode, redeemFoundingCode } from '@/lib/foundingCode';
 
 const LawyerContext = createContext<{ access: LawyerAccess; userId: string; locked?: boolean } | null>(null);
 export const useLawyer = () => { const ctx = useContext(LawyerContext); if (!ctx) throw new Error('useLawyer mimo LawyerGate'); return ctx; };
@@ -29,6 +30,18 @@ export default function LawyerGate({ children, allowExpired = false }: { childre
     const state = useLawyerAccess(account?.id, version);
     const [mfaVersion, setMfaVersion] = useState(0);
     const mfa = useMfaState(account?.id, mfaVersion);
+    // Kód zakládající kanceláře z odkazu (?kod=…): přežije registraci i potvrzení e-mailu
+    const [code, setCode] = useState('');
+    const [codeOpen, setCodeOpen] = useState(false);
+    useEffect(() => { const id = setTimeout(() => setCode(captureFoundingCode()), 0); return () => clearTimeout(id); }, []);
+    // Kdo už má zkušební přístup a přijde s kódem, tomu se přístup prodlouží rovnou
+    const trialAccess = state.access?.status === 'trial' || state.access?.status === 'expired' ? state.access : null;
+    useEffect(() => {
+        if (!code || !trialAccess || !account) return;
+        let alive = true;
+        void redeemFoundingCode(code).then((r) => { if (!alive) return; forgetFoundingCode(); setCode(''); if ('until' in r) setVersion((v) => v + 1); });
+        return () => { alive = false; };
+    }, [code, trialAccess, account]);
 
     if (!authReady || state.loading || (account && mfa.loading)) return <p className="mx-auto max-w-4xl px-4 py-12 text-sm text-slate-500" role="status">Načítám…</p>;
     if (!account) {
@@ -41,7 +54,7 @@ export default function LawyerGate({ children, allowExpired = false }: { childre
                 <main className="mx-auto grid max-w-5xl items-center gap-10 px-4 pb-16 pt-6 sm:px-6 md:grid-cols-2 md:pt-14">
                     <div>
                         <h1 className="text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">Vítejte v Kanceláři</h1>
-                        <p className="mt-3 text-base leading-relaxed text-slate-600">Přihlaste se do svého pracovního prostoru, nebo si založte účet a vyzkoušejte ho 14 dní zdarma.</p>
+                        <p className="mt-3 text-base leading-relaxed text-slate-600">{code ? 'Založte si účet a váš kód zakládající kanceláře vám odemkne kancelář pro až 5 advokátů na 3 měsíce zdarma, bez karty a bez závazku.' : 'Přihlaste se do svého pracovního prostoru, nebo si založte účet a vyzkoušejte ho 14 dní zdarma.'}</p>
                         <ul className="mt-7 space-y-4 text-sm text-slate-700">
                             {([[CalendarClock, 'Lhůty a spisy', 'Hlídání lhůt, spisů, klientů, výkazy a vyúčtování na jednom místě.'], [MessagesSquare, 'Šifrovaný chat kanceláře', 'Zprávy, soubory i celé spisy mezi kolegy, čitelné jen pro vás.'], [ShieldCheck, 'Vaše data jsou jen vaše', 'Každý advokát vidí jen svá data. Zprávy s klienty a chat kanceláře jsou šifrované tak, že je nepřečte ani provozovatel.']] as const).map(([Icon, title, text]) => (
                                 <li key={title} className="flex gap-3"><span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Icon size={18} aria-hidden="true" /></span><span><strong className="block text-slate-900">{title}</strong>{text}</span></li>
@@ -77,24 +90,33 @@ export default function LawyerGate({ children, allowExpired = false }: { childre
     async function act(mode: 'trial' | 'buy') {
         setBusy(true); setError('');
         try {
-            if (mode === 'trial') await startTrial(account!.id, account!.email ?? '');
+            if (mode === 'trial' && code) {
+                const r = await redeemFoundingCode(code);
+                if ('error' in r) { setError(r.error); return; }
+                forgetFoundingCode();
+            } else if (mode === 'trial') await startTrial(account!.id, account!.email ?? '');
             else await requestPaid(account!.id, account!.email ?? '');
             try { localStorage.removeItem(BUY_FLAG); } catch { /* nic */ }
             setVersion((v) => v + 1);
         } catch (err) { setError(err instanceof Error ? err.message : 'Nepodařilo se.'); } finally { setBusy(false); }
     }
     const wantsBuy = (() => { try { return typeof window !== 'undefined' && localStorage.getItem(BUY_FLAG) === '1'; } catch { return false; } })();
-    const trialBtn = <button key="trial" type="button" onClick={() => void act('trial')} disabled={busy} className={wantsBuy ? ghostBtn : primaryBtn}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Clock size={16} />} Vyzkoušet {TRIAL_DAYS} dní zdarma</button>;
+    const trialBtn = <button key="trial" type="button" onClick={() => void act('trial')} disabled={busy} className={wantsBuy ? ghostBtn : primaryBtn}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Clock size={16} />} {code ? 'Spustit 3 měsíce zdarma pro tým' : `Vyzkoušet ${TRIAL_DAYS} dní zdarma`}</button>;
     const buyBtn = <button key="buy" type="button" onClick={() => void act('buy')} disabled={busy} className={wantsBuy ? primaryBtn : ghostBtn}><CreditCard size={16} /> Koupit předplatné hned</button>;
 
     return (
         <Box>
             <Briefcase size={30} className="mx-auto text-indigo-800" aria-hidden="true" />
             <h1 className="mt-3 text-3xl font-bold text-slate-900">Kancelář Pro</h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">Vyzkoušejte kancelář {TRIAL_DAYS} dní zdarma, bez karty a bez závazku. Nebo si rovnou kupte předplatné, bez zkušební doby.</p>
+            {code
+                ? <p className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm leading-relaxed text-emerald-950">Máte kód zakládající kanceláře <strong className="font-mono">{code}</strong>: kancelář pro až 5 advokátů (a 2 koncipienty) dostanete na 3 měsíce zdarma, bez karty. Kolegy pozvete v části Tým. Po třech měsících se nic samo neobnoví.</p>
+                : <p className="mt-2 text-sm leading-relaxed text-slate-600">Vyzkoušejte kancelář {TRIAL_DAYS} dní zdarma, bez karty a bez závazku. Nebo si rovnou kupte předplatné, bez zkušební doby.</p>}
             <div className="mt-5 flex flex-wrap justify-center gap-3">{wantsBuy ? [buyBtn, trialBtn] : [trialBtn, buyBtn]}</div>
             <p className="mt-3 text-xs text-slate-500">Po skončení zkušební doby se kancelář otevře až po zaplacení předplatného. Data zůstávají uložená.</p>
             {error && <p role="alert" className="mt-3 text-sm text-rose-800">{error}</p>}
+            {!code && (codeOpen
+                ? <form onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('kod'); if (typeof v === 'string' && v.trim()) { try { localStorage.setItem(FOUNDING_KEY, v.trim().toUpperCase()); } catch { /* jen v této stránce */ } setCode(v.trim().toUpperCase()); } }} className="mx-auto mt-4 flex max-w-xs gap-2"><input name="kod" aria-label="Kód" placeholder="ZAKLAD-…" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm uppercase" /><button type="submit" className={ghostBtn}>Použít</button></form>
+                : <button type="button" onClick={() => setCodeOpen(true)} className="mt-4 text-xs font-semibold text-indigo-900 underline">Mám kód zakládající kanceláře</button>)}
             <p className="mt-5 text-xs"><Link href="/cenik" className="font-semibold text-indigo-900 underline">Ceník</Link> · <Link href="/" className="font-semibold text-indigo-900 underline">Co kancelář obsahuje</Link></p>
             <p className="mt-3 text-xs text-slate-500">Přihlášen jako {account.email}. <button type="button" onClick={logout} className="font-semibold underline">Odhlásit se</button></p>
         </Box>
