@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, Loader2, Megaphone, Search, UserPlus } from 'lucide-react';
+import { Check, Copy, ExternalLink, GraduationCap, Loader2, Megaphone, Search, UserPlus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { inputCls, primaryBtn, ghostBtn } from '../situation/caseUi';
-import { DIRECTORY_AREAS, DIRECTORY_REGIONS, PARTNER_REPLY_DAYS } from '@/lib/directory';
+import { DIRECTORY_AREAS, DIRECTORY_REGIONS, PARTNER_REPLY_DAYS, cityOf } from '@/lib/directory';
 import type { LawyerAccess } from '@/lib/lawyer';
 
 type Dir = { directory_listed?: boolean; directory_areas?: string[]; directory_regions?: string[]; directory_consult?: string; directory_bio?: string; job_code?: string | null };
@@ -24,6 +24,13 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
     const [jobCode, setJobCode] = useState(a.job_code ?? '');
     const [copied, setCopied] = useState(false);
     const profileOk = access.verification_status === 'verified';
+    // Veřejné údaje kanceláře z profilu (registr advokátů): na Studuj právo se jimi předvyplní inzerát i poptávka praktikanta,
+    // aby je advokát nepsal znovu. Kontaktní e-mail ani telefon se do odkazu nedávají.
+    const x = access as LawyerAccess & { firm_name?: string | null; display_name?: string | null; register_name?: string | null; bar_number?: string | null; office?: string | null; ico?: string | null; website?: string | null };
+    const prefill = new URLSearchParams(Object.entries({
+        firma: (x.firm_name || x.display_name || x.register_name || '').trim(), cak: (x.bar_number ?? '').trim(), adresa: (x.office ?? '').trim(),
+        ico: (x.ico ?? '').trim(), web: (x.website ?? '').trim(), mesto: cityOf(x.office ?? ''),
+    }).filter(([, v]) => v)).toString();
 
     const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -49,7 +56,7 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
         <>
             <section id="klienti" className="rounded-2xl border border-slate-200 bg-white p-5" aria-label="Noví klienti ze Studuj právo">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><UserPlus size={18} className="text-indigo-800" aria-hidden="true" /> Noví klienti ze Studuj právo</h2>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">Na studujpravo.cz se lidé ptají v bezplatné právní poradně. Když potřebují advokáta, ukážeme jim katalog advokátů z jejich oboru a kraje. Jste v něm automaticky (pokud jste advokát s vyplněným profilem) a je to součást předplatného. Nechcete? Zobrazení si níže vypnete.</p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">Na studujpravo.cz lidé řeší své právní problémy v poradně, článcích a návodech k životním situacím. Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje a pošle mu poptávku. Jste v něm automaticky (pokud jste advokát s vyplněným profilem) a je to součást předplatného. Nechcete? Zobrazení si níže vypnete.</p>
 
                 <ol className="mt-4 grid gap-3 sm:grid-cols-3">
                     {[
@@ -107,10 +114,16 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
                         <>
                             <code className="rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm font-bold text-slate-900">{jobCode}</code>
                             <button type="button" onClick={() => { void navigator.clipboard?.writeText(jobCode); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }} className={ghostBtn}><Copy size={15} /> {copied ? 'Zkopírováno' : 'Kopírovat'}</button>
-                            <a href={`${STUDUJPRAVO}/nabidky-prace/pridat?kod=${encodeURIComponent(jobCode)}`} target="_blank" rel="noopener noreferrer" className={ghostBtn}>Přidat nabídku <ExternalLink size={13} /></a>
+                            <a href={`${STUDUJPRAVO}/nabidky-prace/pridat?kod=${encodeURIComponent(jobCode)}${prefill ? `&${prefill}` : ''}`} target="_blank" rel="noopener noreferrer" className={ghostBtn}>Přidat nabídku <ExternalLink size={13} /></a>
                         </>
                     ) : <button type="button" onClick={() => void getCode()} className={primaryBtn}>Získat kód pro inzerci</button>}
                 </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-label="Praktikanti ze Studuj právo">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><GraduationCap size={18} className="text-indigo-800" aria-hidden="true" /> Hledáte praktikanta na placenou stáž?</h2>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">Na Studuj právo se studenti práv hlásí o placenou stáž. Vyberete město, ročník a obor a uvidíte předvybrané studenty (bez neaktuálních životopisů). Kontakt dostanete, když student o vaši stáž stojí. Údaje kanceláře vám předvyplníme z profilu.</p>
+                <a href={`${STUDUJPRAVO}/staze${prefill ? `?${prefill}` : ''}#kancelare`} target="_blank" rel="noopener noreferrer" className={`${ghostBtn} mt-3`}>Chci vidět kandidáty <ExternalLink size={13} /></a>
             </section>
         </>
     );

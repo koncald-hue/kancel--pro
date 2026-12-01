@@ -49,7 +49,7 @@ export default function FeaturesPage() {
                 <div className="mx-auto max-w-6xl">
                     <p className="text-sm font-semibold text-indigo-700">Noví klienti</p>
                     <h2 className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">Klienti ze Studuj právo, bez provizí</h2>
-                    <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-slate-600">Na studujpravo.cz se lidé ptají v bezplatné právní poradně. Když potřebují advokáta, ukážeme jim katalog advokátů z jejich oboru a kraje. S Kanceláří Pro v něm můžete být i vy.</p>
+                    <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-slate-600">Na studujpravo.cz lidé řeší své právní problémy v poradně, článcích a návodech k životním situacím. Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje a pošle mu poptávku. S Kanceláří Pro v něm můžete být i vy.</p>
                     <ol className="mt-10 grid gap-6 sm:grid-cols-3">
                         {[
                             ['Jste v katalogu automaticky', 'Použije se váš profil. V Nastavení si vyberete obory a kraje, nebo zobrazení vypnete.'],
