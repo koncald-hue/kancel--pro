@@ -24,6 +24,7 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
     const [jobCode, setJobCode] = useState(a.job_code ?? '');
     const [copied, setCopied] = useState(false);
     const profileOk = access.verification_status === 'verified';
+    const directoryId = String((access as LawyerAccess & { directory_id?: string | null }).directory_id ?? '');
     // Veřejné údaje kanceláře z profilu (registr advokátů): na Studuj právo se jimi předvyplní inzerát i poptávka praktikanta,
     // aby je advokát nepsal znovu. Kontaktní e-mail ani telefon se do odkazu nedávají.
     const x = access as LawyerAccess & { firm_name?: string | null; display_name?: string | null; register_name?: string | null; bar_number?: string | null; office?: string | null; ico?: string | null; website?: string | null };
@@ -101,6 +102,7 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
                             <button type="button" onClick={() => void save()} disabled={busy} className={primaryBtn}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Uložit</button>
                             {listed && <a href={`${STUDUJPRAVO}/advokati`} target="_blank" rel="noopener noreferrer" className={ghostBtn}><Search size={15} /> Zobrazit katalog <ExternalLink size={13} /></a>}
                         </div>
+                        {listed && directoryId && <BadgeBox directoryId={directoryId} />}
                     </div>
                 )}
                 {msg && <p className="mt-3 text-sm font-medium text-slate-700" role="status">{msg}</p>}
@@ -126,5 +128,25 @@ export default function DirectoryCard({ access }: { access: LawyerAccess }) {
                 <a href={`${STUDUJPRAVO}/staze${prefill ? `?${prefill}` : ''}#kancelare`} target="_blank" rel="noopener noreferrer" className={`${ghostBtn} mt-3`}>Chci vidět kandidáty <ExternalLink size={13} /></a>
             </section>
         </>
+    );
+}
+
+// Odznak na web kanceláře: obrázek ze Studuj právo s odkazem na váš profil v katalogu.
+// Text je záměrně jen „najdete nás v katalogu“: Studuj právo advokáty nedoporučuje ani neřadí.
+function BadgeBox({ directoryId }: { directoryId: string }) {
+    const [copied, setCopied] = useState(false);
+    const href = `${STUDUJPRAVO}/advokati#ak-${encodeURIComponent(directoryId)}`;
+    const html = `<a href="${href}" target="_blank" rel="noopener"><img src="${STUDUJPRAVO}/odznak-katalog.svg" width="240" height="60" alt="Najdete nás v katalogu advokátů Studuj právo"></a>`;
+    const copy = () => { void navigator.clipboard?.writeText(html).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); };
+    return (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-sm font-semibold text-slate-900">Odznak na váš web</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">Vložte si na web kanceláře odznak s odkazem na váš profil v katalogu. Klienti z webu vám pak mohou poslat poptávku i přes Studuj právo.</p>
+            {/* Odznak je obrázek ze studujpravo.cz, stejný jako na webu kanceláře */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${STUDUJPRAVO}/odznak-katalog.svg`} width={240} height={60} alt="Najdete nás v katalogu advokátů Studuj právo" className="mt-3" />
+            <code className="mt-3 block break-all rounded-lg border border-slate-200 bg-white p-2 text-[11px] text-slate-700">{html}</code>
+            <button type="button" onClick={copy} className={`${ghostBtn} mt-2`}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Zkopírováno' : 'Kopírovat kód odznaku'}</button>
+        </div>
     );
 }

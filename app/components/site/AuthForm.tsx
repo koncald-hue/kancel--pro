@@ -93,7 +93,7 @@ export default function AuthForm({ initialMode = 'login', onDone, idPrefix = 'au
             {mode === 'forgot' && <p className="mt-3 text-center text-sm text-slate-600">Zadejte e-mail k účtu a pošleme vám odkaz.</p>}
             <p className="mt-5 text-center text-sm text-slate-600">
                 {mode === 'forgot' ? <button type="button" onClick={() => { setMode('login'); setNotice(''); }} className="font-semibold text-indigo-700 hover:underline">← Zpět na přihlášení</button> : <>{isRegister ? 'Už účet máte?' : 'Ještě nemáte účet?'}{' '}
-                <button type="button" onClick={() => { setMode(isRegister ? 'login' : 'register'); setNotice(''); }} className="font-semibold text-indigo-700 hover:underline">{isRegister ? 'Přihlásit se' : 'Zaregistrovat se, 14 dní zdarma'}</button></>}
+                <button type="button" onClick={() => { setMode(isRegister ? 'login' : 'register'); setNotice(''); }} className="font-semibold text-indigo-700 hover:underline">{isRegister ? 'Přihlásit se' : 'Zaregistrovat se zdarma'}</button></>}
             </p>
         </div>
     );

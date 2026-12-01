@@ -19,6 +19,7 @@ import MicrosoftCalendarCard from './MicrosoftCalendarCard';
 import CalendarFeedCard from './CalendarFeedCard';
 import MfaCard from './MfaCard';
 import DirectoryCard from './DirectoryCard';
+import ReferralCard from './ReferralCard';
 import { InstallCard } from './InstallApp';
 import { OfflineCard } from './OfflineDeadlines';
 import PushCard from './PushCard';
@@ -168,6 +169,7 @@ export default function LawyerSettings() {
                 {payMsg && <p role="status" className="mt-3 text-sm text-slate-700">{payMsg}</p>}
                 {orders.length > 0 && <ul className="mt-3 divide-y divide-slate-100 text-xs text-slate-600">{orders.map((o) => <li key={o.id} className="flex justify-between py-1.5"><span>{planName(o.plan)} · {czk(o.price_czk)}</span><span>{o.status === 'paid' ? `zaplaceno${o.period_end ? `, platí do ${new Date(`${o.period_end}T12:00:00`).toLocaleDateString('cs-CZ')}` : ''}` : o.status === 'pending' ? 'čeká na platbu' : o.status === 'refund_due' ? 'bude vráceno' : 'zrušeno'}</span></li>)}</ul>}
             </section>
+            <ReferralCard />
             <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
                 <h2 className="text-lg font-bold text-slate-900">Přístup</h2>
                 <p className="mt-2"><strong>{STATUS[access.status] ?? access.status}</strong>{access.until && <> do {new Date(`${access.until}T12:00:00`).toLocaleDateString('cs-CZ')}</>}</p>
