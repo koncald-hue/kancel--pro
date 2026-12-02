@@ -2,7 +2,8 @@
 
 import { confirmAction } from '@/lib/confirm';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Copy, Download, FilePlus2, Library, Loader2, Pencil, Plus, Printer, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Copy, Download, FilePlus2, FileUp, Library, Loader2, Pencil, Plus, Printer, Trash2, Users } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { supabase } from '@/lib/supabase';
 import { loadCases, type LegalCase } from '@/lib/cases';
 import { loadCaseExtras } from '@/lib/caseExtras';
@@ -10,11 +11,16 @@ import { AUTO_FIELDS, autoValues, buildDocx, type CaseExtras, customLabel, field
 import { insertRow, uploadCaseFile } from '@/lib/caseFile';
 import { plainPreview } from '@/lib/docx';
 import { STARTER_TEMPLATES } from '@/lib/starterTemplates';
+import { emptyDoc, fieldsInDoc, fillDoc, docToLegacyBody, legacyToDoc, parseRichDoc, remainingFields, validateValue, FIELD_TYPES, type RichDoc } from '@/lib/richDoc';
+import { buildDocxFromDoc } from '@/lib/docxRich';
+import { IMPORT_ACCEPT, importFile } from '@/lib/fileImport';
+import RichTemplateForm from './richTemplate/RichTemplateForm';
 import { logActivity } from '@/lib/activity';
 import { ghostBtn, inputCls, primaryBtn } from '../situation/caseUi';
 import { useLawyer } from './LawyerGate';
 
-type View = { mode: 'list' } | { mode: 'edit'; id: string | null } | { mode: 'fill'; id: string };
+const RichView = dynamic(() => import('./richTemplate/RichView'), { ssr: false, loading: () => <p className="text-sm text-slate-500" role="status">Načítám náhled…</p> });
+type View = { mode: 'list' } | { mode: 'edit'; id: string | null; seed?: RichDoc; warnings?: string[]; convert?: boolean } | { mode: 'fill'; id: string };
 
 const STARTER = `NÁZEV DOKUMENTU
 
@@ -39,6 +45,18 @@ export default function LawyerLibrary() {
     const [items, setItems] = useState<LawyerTemplate[] | null | undefined>(undefined);
     const [view, setView] = useState<View>({ mode: 'list' });
     const [error, setError] = useState('');
+    const fileInput = useRef<HTMLInputElement>(null);
+    const [importing, setImporting] = useState(false);
+    const [importError, setImportError] = useState('');
+    async function doImport(file: File | null, input: HTMLInputElement) {
+        input.value = ''; if (!file) return;
+        setImporting(true); setImportError('');
+        try {
+            const { doc, warnings } = await importFile(file);
+            setView({ mode: 'edit', id: null, seed: doc, warnings: [`Označte místa k doplnění: vyberte text a klepněte na „Udělat z toho políčko“${fieldsInDoc(doc).custom.length + fieldsInDoc(doc).auto.length ? '' : '; podtržítka a závorky najdete v návrzích vpravo'}.`, ...warnings] });
+        } catch (e) { setImportError(e instanceof Error ? e.message : 'Soubor se nepodařilo načíst.'); }
+        setImporting(false);
+    }
 
     async function reload() {
         const { data, error: err } = await supabase.from('lawyer_templates').select('*').order('updated_at', { ascending: false });
@@ -58,7 +76,14 @@ export default function LawyerLibrary() {
     if (items === undefined) return <p className="text-sm text-slate-500" role="status">Načítám…</p>;
     if (items === null) return <p role="alert" className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-slate-700">{error}</p>;
 
-    if (view.mode === 'edit') return <Editor template={items.find((t) => t.id === view.id) ?? null} userId={userId} onDone={async () => { await reload(); setView({ mode: 'list' }); }} onCancel={() => setView({ mode: 'list' })} />;
+    if (view.mode === 'edit') {
+        const t = items.find((x) => x.id === view.id) ?? null;
+        const done = async () => { await reload(); setView({ mode: 'list' }); };
+        const cancel = () => setView({ mode: 'list' });
+        // Starší textový vzor se upravuje po staru, dokud ho uživatel nepřevede na formátovaný
+        if (t && !parseRichDoc(t.content) && !view.convert) return <Editor template={t} userId={userId} onDone={done} onCancel={cancel} onConvert={() => setView({ mode: 'edit', id: t.id, convert: true, seed: legacyToDoc(t.body) })} />;
+        return <RichTemplateForm template={t} seed={view.seed ?? emptyDoc()} warnings={view.warnings ?? []} userId={userId} onDone={done} onCancel={cancel} />;
+    }
     if (view.mode === 'fill') {
         const t = items.find((x) => x.id === view.id);
         if (t) return <Fill template={t} access={access} userId={userId} onBack={() => setView({ mode: 'list' })} />;
@@ -80,28 +105,31 @@ export default function LawyerLibrary() {
     return (
         <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="max-w-2xl text-sm leading-relaxed text-slate-600">Vlastní vzory podání, smluv a dopisů. Do textu vložíte pole a počítač je vyplní ze spisu, klienta a vašeho profilu.</p>
-                <button type="button" onClick={() => setView({ mode: 'edit', id: null })} className={primaryBtn}><Plus size={16} /> Nový vzor</button>
+                <p className="max-w-2xl text-sm leading-relaxed text-slate-600">Vlastní vzory podání, smluv a dopisů. Nahrajete svůj dokument nebo ho napíšete v editoru, označíte políčka a počítač je vyplní ze spisu, klienta a vašeho profilu.</p>
+                <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => fileInput.current?.click()} disabled={importing} className={ghostBtn}>{importing ? <Loader2 size={16} className="animate-spin" /> : <FileUp size={16} />} Importovat ze souboru</button>
+                    <button type="button" onClick={() => setView({ mode: 'edit', id: null })} className={primaryBtn}><Plus size={16} /> Nový vzor</button>
+                    <input ref={fileInput} type="file" accept={IMPORT_ACCEPT} className="hidden" aria-label="Soubor se vzorem" onChange={(e) => void doImport(e.target.files?.[0] ?? null, e.target)} />
+                </div>
             </div>
+            {importError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{importError}</p>}
             <StarterPack items={items} userId={userId} onAdded={reload} />
             <details className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm leading-relaxed text-slate-700">
                 <summary className="cursor-pointer font-bold text-indigo-900">Jak vytvořit vzor dokumentu (návod)</summary>
                 <ol className="mt-3 list-decimal space-y-2 pl-5">
-                    <li>Klikněte na <strong>Nový vzor</strong>, pojmenujte ho a případně zadejte kategorii (např. Dopisy, Podání, Smlouvy).</li>
-                    <li>Do pole <strong>Text vzoru</strong> vložte hotový dokument, třeba zkopírovaný z Wordu. Jednoduché značení se do Wordu převede samo: řádek začínající <code className="rounded bg-white px-1">#</code> je nadpis dokumentu, <code className="rounded bg-white px-1">##</code> nadpis článku, <code className="rounded bg-white px-1">1.</code> číslovaný odstavec, <code className="rounded bg-white px-1">**text**</code> tučně, <code className="rounded bg-white px-1">| a | b |</code> tabulka a <code className="rounded bg-white px-1">::podpisy Klient | Advokát</code> místa pro podpis. Ostatní formátování si ve Wordu doupravíte.</li>
-                    <li>Místa, která se u každého klienta mění, nahraďte <strong>poli</strong>. Klikněte na místo v textu a v pravém panelu zvolte pole, nebo ho napište rukou ve dvojitých složených závorkách, např. <code className="rounded bg-white px-1">{'{{klient.jmeno}}'}</code>.</li>
-                    <li><strong>Pole, která vyplní počítač sám</strong> (ze spisu, klienta a vašeho profilu): klient (jméno, e-mail, telefon, adresa, IČO, DIČ), spis (název, spisová značka, soud či úřad, popis), advokát (jméno, kancelář, číslo ČAK, adresa, telefon, e-mail) a dnešní datum. Údaje o spisu a klientovi se berou z karty spisu, vyplňte je tam.</li>
-                    <li><strong>Vlastní pole</strong> pro cokoli jiného: napište např. <code className="rounded bg-white px-1">{'{{castka}}'}</code> nebo <code className="rounded bg-white px-1">{'{{datum_splatnosti}}'}</code>. Při vyplňování se na ně program zeptá. Název pište bez mezer (místo mezery podtržítko), stejné pole použité víckrát se zadává jen jednou.</li>
+                    <li><strong>Z vlastního dokumentu:</strong> klikněte na <strong>Importovat ze souboru</strong> a nahrajte Word (.docx). Písmo, velikost, tučné, nadpisy, seznamy s číslováním i tabulky se zachovají. Soubory .odt a PDF se přečtou jen jako text; starý .doc nejdřív uložte ve Wordu jako .docx.</li>
+                    <li><strong>Od nuly:</strong> klikněte na <strong>Nový vzor</strong>. Editor funguje jako Word: vyberete písmo a velikost, tučné, kurzívu, zarovnání, nadpisy, odrážky a číslování (1., a), 1.1.) a tabulky.</li>
+                    <li><strong>Místa k doplnění:</strong> vyberte text (například jméno nebo řadu podtržítek) a klepněte na <strong>Udělat z toho políčko</strong>. Bez výběru se políčko vloží na místo kurzoru. Podtržítka, tečky a [závorky] v textu program sám nabídne v návrzích vpravo. Nic se nepíše ručně.</li>
+                    <li><strong>Políčko ze spisu</strong> (jméno klienta, spisová značka, údaje advokáta, dnešní datum…) se při vyplňování doplní samo. U <strong>políčka, které doplníte ručně</strong>, zvolíte název a druh (text, datum, částka, adresa, rodné číslo, IČO). Stejné políčko použité víckrát se zadává jen jednou.</li>
                     <li>Zaškrtněte <strong>Sdílet s kolegy</strong>, mají-li vzor používat i ostatní v kanceláři. Upravovat ho můžete jen vy.</li>
-                    <li><strong>Použití:</strong> u vzoru klikněte na Vyplnit, vyberte spis, doplňte vlastní pole a stáhněte hotový Word (.docx), nebo text zkopírujte či vytiskněte. Co zůstalo nevyplněné, je vidět jako <code className="rounded bg-white px-1">{'{{pole}}'}</code>, aby vám nic neuniklo.</li>
+                    <li><strong>Použití:</strong> u vzoru klikněte na Vyplnit, vyberte spis, doplňte políčka a stáhněte hotový Word (.docx) se stejným formátováním. Co zůstalo nevyplněné, je vidět jako žluté políčko. Dokument vždy před odesláním zkontrolujte.</li>
                 </ol>
-                <p className="mt-3 rounded-lg bg-white p-3 text-xs"><strong>Příklad:</strong> „Vážený pane {'{{klient.jmeno}}'}, vyzývám Vás k úhradě částky {'{{castka}}'} Kč do {'{{datum_splatnosti}}'}. Ve spisu vedené pod sp. zn. {'{{vec.spisova_znacka}}'}. {'{{advokat.jmeno}}'}“. Po vyplnění: „Vážený pane Jan Novák, vyzývám Vás k úhradě částky 15 000 Kč do 30. 11. 2026…“ Dokument vždy před odesláním zkontrolujte, odpovídá za něj advokát.</p>
             </details>
             {mine.length === 0 && others.length === 0 && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
                     <Library size={28} className="mx-auto text-indigo-700" aria-hidden="true" />
                     <h2 className="mt-3 text-lg font-bold text-slate-900">Zatím tu nemáte žádný vzor</h2>
-                    <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">Vložte text svého oblíbeného podání a na místa, která se mění, dejte pole, třeba {'{{klient.jmeno}}'} nebo {'{{castka}}'}. Příště stačí vybrat spis a dokument je hotový.</p>
+                    <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">Nahrajte svůj dokument z Wordu nebo ho napište v editoru a na místa, která se mění, dejte políčka tlačítkem. Příště stačí vybrat spis a dokument je hotový.</p>
                     <button type="button" onClick={() => setView({ mode: 'edit', id: null })} className={`${primaryBtn} mt-4`}><Plus size={16} /> Vytvořit první vzor</button>
                 </div>
             )}
@@ -111,7 +139,7 @@ export default function LawyerLibrary() {
     );
 }
 
-function Editor({ template, userId, onDone, onCancel }: { template: LawyerTemplate | null; userId: string; onDone: () => Promise<void>; onCancel: () => void }) {
+function Editor({ template, userId, onDone, onCancel, onConvert }: { template: LawyerTemplate | null; userId: string; onDone: () => Promise<void>; onCancel: () => void; onConvert: () => void }) {
     const [title, setTitle] = useState(template?.title ?? '');
     const [category, setCategory] = useState(template?.category ?? '');
     const [body, setBody] = useState(template?.body ?? STARTER);
@@ -156,6 +184,7 @@ function Editor({ template, userId, onDone, onCancel }: { template: LawyerTempla
     return (
         <form onSubmit={save} className="space-y-4">
             <button type="button" onClick={onCancel} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"><ArrowLeft size={15} /> Zpět do knihovny</button>
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-slate-700"><p>Tento vzor je v prostém textu. Chcete-li měnit písmo a velikost, vkládat tabulky a označovat políčka tlačítkem, převeďte ho na formátovaný vzor. Převod se provede, až ho uložíte; původní text zůstane do té doby beze změny.</p><button type="button" onClick={onConvert} className={`${primaryBtn} mt-2`}>Převést na formátovaný vzor</button></div>
             <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
                 <label className="block text-xs font-semibold text-slate-600">Název vzoru *<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={160} className={`${inputCls} mt-1 font-normal`} placeholder="např. Výzva k plnění" /></label>
                 <label className="block text-xs font-semibold text-slate-600">Kategorie<input value={category} onChange={(e) => setCategory(e.target.value)} maxLength={60} className={`${inputCls} mt-1 font-normal`} placeholder="např. Dopisy" /></label>
@@ -202,7 +231,8 @@ function Fill({ template, access, userId, onBack }: { template: LawyerTemplate; 
     const [copied, setCopied] = useState(false);
     const [saveMsg, setSaveMsg] = useState('');
     const [saving, setSaving] = useState(false);
-    const fields = useMemo(() => fieldsIn(template.body), [template.body]);
+    const rd = useMemo(() => parseRichDoc(template.content), [template.content]);
+    const fields = useMemo(() => { if (!rd) return { auto: fieldsIn(template.body).auto, custom: fieldsIn(template.body).custom.map((k) => ({ key: k, label: customLabel(k), type: 'text' as const })) }; const f = fieldsInDoc(rd); return { auto: f.auto.map((x) => x.key), custom: f.custom }; }, [rd, template.body]);
 
     useEffect(() => { let alive = true; loadCases().then((c) => { if (alive) setCases(c); }).catch(() => {}); supabase.from('lawyer_clients').select('id, address, ico, dic, birth').then(({ data }) => { if (alive && data) setClients(data); }); return () => { alive = false; }; }, []);
 
@@ -215,14 +245,15 @@ function Fill({ template, access, userId, onBack }: { template: LawyerTemplate; 
         return () => { alive = false; };
     }, [caseId]);
     const auto = useMemo(() => ({ ...autoValues(chosen, access, undefined, clients.find((c) => c.id === chosen?.client_id), extras?.id === caseId ? extras.x : null), ...override }), [chosen, access, override, clients, extras, caseId]);
-    const text = fillTemplate(template.body, auto, custom);
-    const open = fieldsIn(text);
-    const remaining = [...open.auto, ...open.custom];
+    const filledDoc = useMemo(() => (rd ? fillDoc(rd, auto, custom) : null), [rd, auto, custom]);
+    const text = rd && filledDoc ? plainPreview(docToLegacyBody({ ...rd, doc: filledDoc }).replace(/\{\{([^}]+)\}\}/g, '[$1]')) : fillTemplate(template.body, auto, custom);
+    const remaining = rd && filledDoc ? remainingFields(filledDoc).map((f) => f.label) : [...fieldsIn(text).auto, ...fieldsIn(text).custom];
+    const makeDocx = () => (rd && filledDoc ? buildDocxFromDoc(rd, filledDoc, { title: template.title }) : buildDocx(text));
 
     async function copy() { await navigator.clipboard?.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }
     async function download() {
         logActivity('document_created', { caseId: chosen?.id ?? null, label: template.title, ref: `tpl:${template.id}:${chosen?.id ?? ''}:${new Date().toDateString()}` });
-        const blob = await buildDocx(text);
+        const blob = await makeDocx();
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `${template.title.replace(/[^\p{L}\p{N}]+/gu, '_')}.docx`;
@@ -235,7 +266,7 @@ function Fill({ template, access, userId, onBack }: { template: LawyerTemplate; 
         setSaving(true); setSaveMsg('');
         logActivity('document_created', { caseId: chosen.id, label: template.title, ref: `tpl:${template.id}:${chosen.id}:${new Date().toDateString()}` });
         try {
-            const blob = await buildDocx(text);
+            const blob = await makeDocx();
             const name = `${template.title.replace(/[^\p{L}\p{N}]+/gu, '_')}.docx`;
             const file = new File([blob], name, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
             await uploadCaseFile(userId, chosen.id, null, file);
@@ -248,8 +279,10 @@ function Fill({ template, access, userId, onBack }: { template: LawyerTemplate; 
         const w = window.open('', '_blank');
         if (!w) return;
         const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(template.title)}</title><pre style="font:14px/1.6 Georgia,serif;white-space:pre-wrap;max-width:44rem;margin:2rem auto">${esc(plainPreview(text))}</pre>`);
-        w.document.close(); w.print();
+        const sheet = rd ? document.getElementById('rt-preview') : null;
+        if (sheet) w.document.write(`<!doctype html><head><meta charset="utf-8"><title>${esc(template.title)}</title>${document.head.innerHTML}<style>body{margin:0;background:#fff}.rt-sheet{box-shadow:none!important;max-width:none!important;padding:0!important}.rt-field{background:none!important;box-shadow:none!important}</style></head><body>${sheet.outerHTML}</body>`);
+        else w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(template.title)}</title><pre style="font:14px/1.6 Georgia,serif;white-space:pre-wrap;max-width:44rem;margin:2rem auto">${esc(plainPreview(text))}</pre>`);
+        w.document.close(); window.setTimeout(() => w.print(), 300);
     }
 
     return (
@@ -264,8 +297,12 @@ function Fill({ template, access, userId, onBack }: { template: LawyerTemplate; 
                             {cases.map((c) => <option key={c.id} value={c.id}>{c.title}{c.client_name ? ` · ${c.client_name}` : ''}</option>)}
                         </select>
                     </label>
-                    {fields.custom.map((k) => (
-                        <label key={k} className="block text-xs font-semibold text-slate-600">{customLabel(k)}<input value={custom[k] ?? ''} onChange={(e) => setCustom((c) => ({ ...c, [k]: e.target.value }))} className={`${inputCls} mt-1 font-normal`} /></label>
+                    {fields.custom.map((f) => (
+                        <label key={f.key} className="block text-xs font-semibold text-slate-600">{f.label}{f.type !== 'text' && <span className="ml-1 font-normal text-slate-400">({FIELD_TYPES.find((t) => t.id === f.type)?.label.toLowerCase()})</span>}
+                            {f.type === 'address' ? <textarea value={custom[f.key] ?? ''} onChange={(e) => setCustom((c) => ({ ...c, [f.key]: e.target.value }))} rows={2} className={`${inputCls} mt-1 font-normal`} />
+                                : <input type={f.type === 'date' ? 'date' : 'text'} inputMode={f.type === 'amount' || f.type === 'number' || f.type === 'ico' ? 'decimal' : undefined} value={custom[f.key] ?? ''} onChange={(e) => setCustom((c) => ({ ...c, [f.key]: e.target.value }))} className={`${inputCls} mt-1 font-normal`} />}
+                            {validateValue(f.type, custom[f.key] ?? '') && <span role="alert" className="mt-1 block font-normal text-amber-800">{validateValue(f.type, custom[f.key] ?? '')}</span>}
+                        </label>
                     ))}
                     {fields.auto.filter((k) => !auto[k]?.trim()).map((k) => (
                         <label key={k} className="block text-xs font-semibold text-slate-600">{AUTO_FIELDS.find((f) => f.key === k)?.label ?? k}<span className="ml-1 font-normal text-slate-400">(není ve spisu)</span><input value={override[k] ?? ''} onChange={(e) => setOverride((o) => ({ ...o, [k]: e.target.value }))} className={`${inputCls} mt-1 font-normal`} /></label>
@@ -273,8 +310,8 @@ function Fill({ template, access, userId, onBack }: { template: LawyerTemplate; 
                 </div>
                 <div className="min-w-0">
                     {template.note && <details className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950"><summary className="cursor-pointer font-bold">Co zkontrolovat před použitím</summary><p className="mt-1.5">{template.note}</p></details>}
-                    {remaining.length > 0 && <p className="mb-2 rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-900">Zbývá doplnit: {remaining.join(', ')}. V textu jsou vidět jako {'{{pole}}'}.</p>}
-                    <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-slate-200 bg-white p-5 font-serif text-[14px] leading-relaxed text-slate-900">{plainPreview(text)}</pre>
+                    {remaining.length > 0 && <p className="mb-2 rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-900">Zbývá doplnit: {remaining.join(', ')}. {rd ? 'V dokumentu jsou vidět jako žlutá políčka.' : <>V textu jsou vidět jako {'{{pole}}'}.</>}</p>}
+                    {rd && filledDoc ? <RichView defaults={rd.defaults} doc={filledDoc} /> : <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-slate-200 bg-white p-5 font-serif text-[14px] leading-relaxed text-slate-900">{plainPreview(text)}</pre>}
                     <div className="mt-3 flex flex-wrap gap-2">
                         <button type="button" onClick={() => void download()} className={primaryBtn}><Download size={15} /> Stáhnout Word (.docx)</button>
                         <button type="button" onClick={() => void copy()} className={ghostBtn}><Copy size={14} /> {copied ? 'Zkopírováno' : 'Kopírovat text'}</button>
