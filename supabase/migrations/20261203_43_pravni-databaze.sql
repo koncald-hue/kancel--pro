@@ -40,7 +40,7 @@ create index if not exists legal_provisions_tsv on public.legal_provisions using
 
 create table if not exists public.legal_decisions (
   id bigserial primary key,
-  court text not null,                        -- NS, NSS, US
+  court text not null,                        -- plný název soudu (Okresní soud v Mostě), u NS/NSS/ÚS zkratka
   case_no text not null,                      -- 33 Cdo 1234/2020
   ecli text not null default '',
   decided_on date,
@@ -116,7 +116,7 @@ language sql stable security invoker set search_path = public as $$
          ts_headline('simple', coalesce(nullif(d.summary, ''), d.body), q.tq, 'MaxWords=40, MinWords=15, ShortWord=2'),
          d.url, ts_rank(d.tsv, q.tq)
   from public.legal_decisions d, q
-  where q.tq <> ''::tsquery and d.tsv @@ q.tq and (p_court is null or d.court = p_court)
+  where q.tq <> ''::tsquery and d.tsv @@ q.tq and (p_court is null or d.court ilike p_court || '%')
   order by ts_rank(d.tsv, q.tq) desc, d.decided_on desc nulls last
   limit least(greatest(p_limit, 1), 100)
 $$;

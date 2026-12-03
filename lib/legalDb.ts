@@ -75,3 +75,25 @@ export async function loadSection(actEli: string, section: string): Promise<Prov
     if (error) throw new Error(error.message);
     return (data ?? []) as Provision[];
 }
+
+export type DecisionText = { header: string; verdict: string; justification: string; information: string };
+
+// UUID rozhodnutí z odkazu ministerstva (…/finaldoc/<uuid>)
+export const decisionUuid = (url: string) => url.match(/finaldoc\/([0-9a-f-]{36})/i)?.[1] ?? '';
+
+export async function loadDecisionText(uuid: string): Promise<DecisionText> {
+    const { data } = await supabase.auth.getSession();
+    const res = await fetch(`/api/pravo/rozhodnuti?uuid=${encodeURIComponent(uuid)}`, { headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}` } });
+    if (!res.ok) throw new Error(res.status === 404 ? 'Rozhodnutí se nepodařilo najít.' : 'Rozhodnutí se teď nepodařilo načíst. Zkuste to za chvíli.');
+    return res.json() as Promise<DecisionText>;
+}
+
+// Rozhodnutí, která citují daný paragraf (např. § 2910 občanského zákoníku)
+export async function decisionsCiting(actEli: string, section: string, limit = 15): Promise<DecisionHit[]> {
+    const { data: refs, error } = await supabase.from('legal_decision_refs').select('decision_id').eq('act_eli', actEli).eq('section', section).order('decision_id', { ascending: false }).limit(limit);
+    if (error) throw new Error(error.message);
+    const ids = (refs ?? []).map((r) => r.decision_id as number);
+    if (!ids.length) return [];
+    const { data } = await supabase.from('legal_decisions').select('id, court, case_no, decided_on, title, summary, url').in('id', ids).order('decided_on', { ascending: false });
+    return ((data ?? []) as Omit<DecisionHit, 'snippet' | 'rank'>[]).map((d) => ({ ...d, snippet: '', rank: 1 }));
+}
