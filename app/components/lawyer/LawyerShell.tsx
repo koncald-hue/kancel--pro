@@ -5,7 +5,7 @@ import { OfflineSync, clearOffline } from './OfflineDeadlines';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { Scale, Briefcase, Building2, FileUp, Mail, Inbox, LayoutDashboard, Library, Lock, LogOut, Menu, Settings, ShieldCheck, Users, UsersRound, MessagesSquare, Landmark, Wallet, Search, ShieldAlert, X, Gavel, Eye, ListChecks, FileSpreadsheet, ChevronDown, Puzzle, Plus, BookOpen, Archive, CalendarDays, ListTodo, EyeOff, Contact, ScrollText } from 'lucide-react';
+import { UserCheck, Scale, Briefcase, Building2, FileUp, Mail, Inbox, LayoutDashboard, Library, Lock, LogOut, Menu, Settings, ShieldCheck, Users, UsersRound, MessagesSquare, Landmark, Wallet, Search, ShieldAlert, X, Gavel, Eye, ListChecks, FileSpreadsheet, ChevronDown, Puzzle, Plus, BookOpen, Archive, CalendarDays, ListTodo, EyeOff, Contact, ScrollText } from 'lucide-react';
 import LawyerGate, { useLawyer } from './LawyerGate';
 import GlobalSearch from './GlobalSearch';
 import QuickAdd from './QuickAdd';
@@ -21,7 +21,7 @@ import { ROLE_LABELS } from '@/lib/firm';
 import { LogoSvg } from '@/lib/logo';
 import { LOGO_EVENT, isLogoData } from '@/lib/firmLogo';
 
-export type LawyerSection = 'prehled' | 'veci' | 'klienti' | 'poptavky' | 'katastr' | 'insolvence' | 'rejstriky' | 'infosoud' | 'hlidac' | 'schranka' | 'knihovna' | 'vykazy' | 'faktury' | 'cenik' | 'platby' | 'export' | 'import' | 'email' | 'penize' | 'kalkulacky' | 'chat' | 'tym' | 'sablony' | 'epr' | 'stret' | 'uschovy' | 'doplnky' | 'denik' | 'anonymizer' | 'plne-moci' | 'subjekty' | 'archiv' | 'kalendar' | 'ukoly' | 'nastaveni';
+export type LawyerSection = 'prehled' | 'veci' | 'klienti' | 'poptavky' | 'uchazeci' | 'katastr' | 'insolvence' | 'rejstriky' | 'infosoud' | 'hlidac' | 'schranka' | 'knihovna' | 'vykazy' | 'faktury' | 'cenik' | 'platby' | 'export' | 'import' | 'email' | 'penize' | 'kalkulacky' | 'chat' | 'tym' | 'sablony' | 'epr' | 'stret' | 'uschovy' | 'doplnky' | 'denik' | 'anonymizer' | 'plne-moci' | 'subjekty' | 'archiv' | 'kalendar' | 'ukoly' | 'nastaveni';
 type Item = readonly [LawyerSection, string, string, LucideIcon];
 
 // Menu: nahoře to, co advokát potřebuje každý den; odborné nástroje a nastavení jsou ve sbalitelných skupinách
@@ -30,7 +30,7 @@ const GROUPS: Group[] = [
     // „Dnes“ je pracovní plocha (adresa /kancelar zůstává)
     { title: '', items: [['prehled', '/kancelar', 'Dnes', LayoutDashboard]] },
     // Každodenní práce: jen to, co advokát otevírá denně
-    { title: 'Práce', items: [['veci', '/kancelar/veci', 'Spisy', Briefcase], ['klienti', '/kancelar/klienti', 'Klienti', Users], ['kalendar', '/kancelar/kalendar', 'Kalendář', CalendarDays], ['ukoly', '/kancelar/ukoly', 'Úkoly', ListTodo], ['email', '/kancelar/email', 'E-mail', Mail], ['poptavky', '/kancelar/poptavky', 'Poptávky', Inbox]] },
+    { title: 'Práce', items: [['veci', '/kancelar/veci', 'Spisy', Briefcase], ['klienti', '/kancelar/klienti', 'Klienti', Users], ['kalendar', '/kancelar/kalendar', 'Kalendář', CalendarDays], ['ukoly', '/kancelar/ukoly', 'Úkoly', ListTodo], ['email', '/kancelar/email', 'E-mail', Mail], ['poptavky', '/kancelar/poptavky', 'Poptávky', Inbox], ['uchazeci', '/kancelar/uchazeci', 'Uchazeči', UserCheck]] },
     { title: 'Kancelář', items: [['penize', '/kancelar/penize', 'Peníze', Wallet], ['tym', '/kancelar/tym', 'Tým', UsersRound], ['chat', '/kancelar/chat', 'Chat', MessagesSquare]] },
     // Méně časté věci jsou sbalené; skupina s otevřenou stránkou se rozbalí sama
     { title: 'Evidence', fold: 'records', items: [['denik', '/kancelar/podaci-denik', 'Podací deník', BookOpen], ['knihovna', '/kancelar/knihovna', 'Knihovna vzorů', Library], ['archiv', '/kancelar/archiv', 'Archiv spisů', Archive], ['subjekty', '/kancelar/subjekty', 'Subjekty', Contact], ['plne-moci', '/kancelar/plne-moci', 'Plné moci', ScrollText], ['stret', '/kancelar/stret-zajmu', 'Střet zájmů', Scale], ['anonymizer', '/kancelar/anonymizer', 'Anonymizér', EyeOff]] },
