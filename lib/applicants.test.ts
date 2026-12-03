@@ -15,10 +15,10 @@ describe('přihláška uchazeče', () => {
 });
 
 describe('životopis', () => {
-    it('povolí PDF do 3 MB, jiné odmítne', () => {
+    it('povolí PDF do 4 MB, jiné odmítne', () => {
         expect(cvProblem('cv.pdf', 200_000)).toBeNull();
         expect(cvProblem('cv.exe', 1000)).not.toBeNull();
-        expect(cvProblem('cv.pdf', 4 * 1024 * 1024)).not.toBeNull();
+        expect(cvProblem('cv.pdf', 5 * 1024 * 1024)).not.toBeNull();
         expect(cvProblem('cv.pdf', 0)).not.toBeNull();
     });
 });

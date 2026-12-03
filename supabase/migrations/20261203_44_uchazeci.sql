@@ -88,7 +88,7 @@ revoke all on function public.set_member_recruit(uuid, boolean) from public;
 grant execute on function public.set_member_recruit(uuid, boolean) to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('applicant-cvs', 'applicant-cvs', false, 3145728)
-on conflict (id) do update set public = false, file_size_limit = 3145728;
+values ('applicant-cvs', 'applicant-cvs', false, 4194304)
+on conflict (id) do update set public = false, file_size_limit = 4194304;
 
 commit;

@@ -6,7 +6,7 @@ export type Applicant = {
     cv_path: string | null; cv_name: string; cv_size: number; status: ApplicantStatus; note: string; consent_at: string; created_at: string; decided_at: string | null; expires_at: string;
 };
 
-export const CV_MAX_BYTES = 3 * 1024 * 1024;
+export const CV_MAX_BYTES = 4 * 1024 * 1024;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
@@ -28,11 +28,11 @@ export function validateApplicant(b: Record<string, unknown>): ApplicantCheck {
     return { ok: true, value: { offerId, offerTitle: clean(b.offerTitle, 200), name, email, phone, message } };
 }
 
-// CV: jen PDF nebo Word, do 3 MB
-const CV_EXT = /\.(pdf|docx?|odt)$/i;
+// CV: PDF, Word, ODT nebo RTF, do 4 MB (stejně jako přílohy formuláře na Studuj právo)
+const CV_EXT = /\.(pdf|docx?|odt|rtf)$/i;
 export function cvProblem(name: string, size: number): string | null {
-    if (!CV_EXT.test(name)) return 'Životopis nahrajte jako PDF nebo Word (.pdf, .doc, .docx, .odt).';
+    if (!CV_EXT.test(name)) return 'Životopis nahrajte jako PDF, Word, ODT nebo RTF.';
     if (size <= 0) return 'Soubor je prázdný.';
-    if (size > CV_MAX_BYTES) return 'Životopis může mít nejvýše 3 MB.';
+    if (size > CV_MAX_BYTES) return 'Životopis může mít nejvýše 4 MB.';
     return null;
 }
