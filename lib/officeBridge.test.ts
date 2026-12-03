@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mailAttachment, mailInfo, wordFile, wordInsertText } from './officeBridge';
+import { mailAttachment, mailInfo, wordFile, wordInsertDocx, wordInsertText } from './officeBridge';
 
 const read = (b: Blob) => new Promise<ArrayBuffer>((res) => { const r = new FileReader(); r.onload = () => res(r.result as ArrayBuffer); r.readAsArrayBuffer(b); });
 const ok = (value: unknown) => ({ status: 'succeeded', value });
@@ -19,6 +19,13 @@ describe('officeBridge', () => {
         expect(new Uint8Array(await read(f.blob))).toEqual(Uint8Array.from([1, 2, 3]));
     });
     it('Word: vloží text na místo kurzoru', async () => { await wordInsertText('Ahoj', fakeWord([[1]])); expect((fakeWord as unknown as { last: string }).last).toBe('Ahoj'); });
+    it('Word: vloží formátovaný dokument přes Word.run', async () => {
+        const calls: unknown[] = [];
+        const W = { run: async (fn: (c: unknown) => Promise<void>) => fn({ document: { getSelection: () => ({ insertFileFromBase64: (...a: unknown[]) => calls.push(a) }) }, sync: async () => undefined }) };
+        await wordInsertDocx('QUJD', W);
+        expect((calls[0] as unknown[]).slice(0, 2)).toEqual(['QUJD', 'Replace']);
+        await expect(wordInsertDocx('x', {})).rejects.toThrow('Wordu');
+    });
     it('Word: chyba z Office se předá jako výjimka', async () => {
         const bad = { FileType: { Compressed: 5 }, context: { document: { getFileAsync: (_a: unknown, _b: unknown, cb: (r: unknown) => void) => cb({ status: 'failed', error: { message: 'nelze' } }) } } };
         await expect(wordFile(bad)).rejects.toThrow('nelze');

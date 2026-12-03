@@ -11,6 +11,7 @@ import { PRESETS } from '@/lib/mailPresets';
 import { matchCases, type Match } from '@/lib/mailMatch';
 import { findTheirRef, logMail } from '@/lib/mailLog';
 import AiRouteSuggest from './AiRouteSuggest';
+import BlankFields from './BlankFields';
 import DocActions from './DocActions';
 import { b64ToBytes, credsOf, fileToB64, mailApi, quoted, safeHtml, type FullMessage, type MailAccountRow, type MsgSummary } from '@/lib/mailClient';
 import type { MailCreds } from '@/lib/mailServer';
@@ -238,6 +239,7 @@ export default function LawyerMail() {
                         <input value={compose.cc} onChange={(e) => setCompose({ ...compose, cc: e.target.value })} placeholder="Kopie (nepovinné)" aria-label="Kopie" className={inputCls} />
                         <input value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} placeholder="Předmět" aria-label="Předmět" className={inputCls} />
                         <textarea value={compose.body} onChange={(e) => setCompose({ ...compose, body: e.target.value })} rows={12} aria-label="Text" className={`${inputCls} font-mono text-[13px]`} />
+                        <BlankFields text={compose.body} onChange={(body) => setCompose({ ...compose, body })} />
                         <div className="flex flex-wrap items-center gap-2 text-sm">
                             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"><Paperclip size={14} /> Přidat přílohu<input type="file" multiple className="sr-only" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; setCompose((c) => (c ? { ...c, files: [...c.files, ...f] } : c)); }} /></label>
                             {compose.files.map((f, i) => <button key={`${f.name}-${i}`} type="button" onClick={() => setCompose({ ...compose, files: compose.files.filter((_, j) => j !== i) })} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-200 cursor-pointer" title="Odebrat">{f.name} ×</button>)}

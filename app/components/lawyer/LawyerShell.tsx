@@ -21,7 +21,7 @@ import { ROLE_LABELS } from '@/lib/firm';
 import { LogoSvg } from '@/lib/logo';
 import { LOGO_EVENT, isLogoData } from '@/lib/firmLogo';
 
-export type LawyerSection = 'prehled' | 'veci' | 'klienti' | 'poptavky' | 'uchazeci' | 'katastr' | 'insolvence' | 'rejstriky' | 'infosoud' | 'hlidac' | 'schranka' | 'knihovna' | 'vykazy' | 'faktury' | 'cenik' | 'platby' | 'export' | 'import' | 'email' | 'penize' | 'kalkulacky' | 'chat' | 'tym' | 'sablony' | 'epr' | 'stret' | 'uschovy' | 'doplnky' | 'denik' | 'anonymizer' | 'plne-moci' | 'subjekty' | 'archiv' | 'kalendar' | 'ukoly' | 'nastaveni';
+export type LawyerSection = 'prehled' | 'veci' | 'klienti' | 'poptavky' | 'uchazeci' | 'katastr' | 'insolvence' | 'rejstriky' | 'pravo' | 'infosoud' | 'hlidac' | 'schranka' | 'knihovna' | 'vykazy' | 'faktury' | 'cenik' | 'platby' | 'export' | 'import' | 'email' | 'penize' | 'kalkulacky' | 'chat' | 'tym' | 'sablony' | 'epr' | 'stret' | 'uschovy' | 'doplnky' | 'denik' | 'anonymizer' | 'plne-moci' | 'subjekty' | 'archiv' | 'kalendar' | 'ukoly' | 'nastaveni';
 type Item = readonly [LawyerSection, string, string, LucideIcon];
 
 // Menu: nahoře to, co advokát potřebuje každý den; odborné nástroje a nastavení jsou ve sbalitelných skupinách
@@ -34,7 +34,7 @@ const GROUPS: Group[] = [
     { title: 'Kancelář', items: [['penize', '/kancelar/penize', 'Peníze', Wallet], ['tym', '/kancelar/tym', 'Tým', UsersRound], ['chat', '/kancelar/chat', 'Chat', MessagesSquare]] },
     // Méně časté věci jsou sbalené; skupina s otevřenou stránkou se rozbalí sama
     { title: 'Evidence', fold: 'records', items: [['denik', '/kancelar/podaci-denik', 'Podací deník', BookOpen], ['knihovna', '/kancelar/knihovna', 'Knihovna vzorů', Library], ['archiv', '/kancelar/archiv', 'Archiv spisů', Archive], ['subjekty', '/kancelar/subjekty', 'Subjekty', Contact], ['plne-moci', '/kancelar/plne-moci', 'Plné moci', ScrollText], ['stret', '/kancelar/stret-zajmu', 'Střet zájmů', Scale], ['anonymizer', '/kancelar/anonymizer', 'Anonymizér', EyeOff]] },
-    { title: 'Soudy a rejstříky', fold: 'tools', items: [['infosoud', '/kancelar/infosoud', 'Soudní řízení', Gavel], ['epr', '/kancelar/epr', 'Platební rozkazy', FileSpreadsheet], ['insolvence', '/kancelar/insolvence', 'Insolvence', ShieldAlert], ['hlidac', '/kancelar/hlidac', 'Hlídač', Eye], ['rejstriky', '/kancelar/rejstriky', 'Rejstříky', Building2], ['katastr', '/kancelar/katastr', 'Katastr', Landmark]] },
+    { title: 'Soudy a rejstříky', fold: 'tools', items: [['infosoud', '/kancelar/infosoud', 'Soudní řízení', Gavel], ['epr', '/kancelar/epr', 'Platební rozkazy', FileSpreadsheet], ['insolvence', '/kancelar/insolvence', 'Insolvence', ShieldAlert], ['hlidac', '/kancelar/hlidac', 'Hlídač', Eye], ['rejstriky', '/kancelar/rejstriky', 'Rejstříky', Building2], ['pravo', '/kancelar/pravo', 'Právní databáze', Scale], ['katastr', '/kancelar/katastr', 'Katastr', Landmark]] },
     { title: 'Přizpůsobit', fold: 'setup', items: [['sablony', '/kancelar/sablony', 'Šablony úkolů', ListChecks], ['import', '/kancelar/import', 'Import dat', FileUp], ['doplnky', '/kancelar/doplnky', 'Word a Outlook', Puzzle]] },
 ];
 const FOLD_KEY = 'kancelar-menu-otevreno';

@@ -26,6 +26,13 @@ export function wordInsertText(text: string, office?: OfficeLike): Promise<void>
     return call<void>((cb) => O.context.document.setSelectedDataAsync(text, { coercionType: O.CoercionType.Text }, cb), OK);
 }
 
+// Vloží celý dokument (.docx jako base64) na místo kurzoru se zachovaným formátováním: písmo, seznamy, tabulky
+export async function wordInsertDocx(base64: string, wordApi?: OfficeLike): Promise<void> {
+    const W = wordApi ?? (typeof window !== 'undefined' ? (window as any).Word : undefined);
+    if (!W?.run) throw new Error('Rozhraní Wordu se nenačetlo.');
+    await W.run(async (ctx: any) => { ctx.document.getSelection().insertFileFromBase64(base64, 'Replace', { importTheme: false, importStyles: false, importParagraphSpacing: true, importPageColor: false, importChangeTrackingMode: 'AllAsInserted' }); await ctx.sync(); });
+}
+
 // ---- Outlook
 export async function mailInfo(office?: OfficeLike): Promise<MailInfo> {
     const O = officeOf(office); const item = O.context.mailbox?.item; if (!item) throw new Error('Otevřete zprávu v Outlooku.');

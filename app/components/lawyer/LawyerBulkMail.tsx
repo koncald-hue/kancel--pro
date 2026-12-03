@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, Send, XCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { loadCases, type LegalCase } from '@/lib/cases';
@@ -10,6 +10,7 @@ import { BULK_PRESETS, MAX_BULK, cleanRecipients, render, unknownPlaceholders, t
 import { MAILER_HINT, useMailer } from '@/lib/useMailer';
 import { ghostBtn, inputCls, primaryBtn } from '../situation/caseUi';
 import { useLawyer } from './LawyerGate';
+import BlankFields from './BlankFields';
 import E2eeBox from '../situation/E2eeBox';
 
 type Client = { id: string; name: string; email: string };
@@ -25,6 +26,14 @@ export default function LawyerBulkMail() {
     const [overdue, setOverdue] = useState<Set<string>>(new Set());
     const [audience, setAudience] = useState<Audience>('all');
     const [picked, setPicked] = useState<Set<string>>(new Set());
+    const area = useRef<HTMLTextAreaElement>(null);
+    // Pole se vkládá tlačítkem na místo kurzoru, nepíše se ručně
+    function insertField(token: string) {
+        const el = area.current; if (!el) { setBody((b) => b + token); return; }
+        const a = el.selectionStart; const z = el.selectionEnd;
+        setBody((b) => b.slice(0, a) + token + b.slice(z));
+        requestAnimationFrame(() => { el.focus(); el.setSelectionRange(a + token.length, a + token.length); });
+    }
     const [subject, setSubject] = useState(BULK_PRESETS[0].subject); const [body, setBody] = useState(BULK_PRESETS[0].body);
     const [writeCase, setWriteCase] = useState(true); const [confirm, setConfirm] = useState(false);
     const [state, setState] = useState<{ sending: boolean; done: { name: string; ok: boolean; err?: string }[]; total: number } | null>(null);
@@ -102,8 +111,10 @@ export default function LawyerBulkMail() {
                 <div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-slate-900">Text</h3>
                     <select value="" onChange={(e) => applyPreset(e.target.value)} aria-label="Vzor" className={`${inputCls} w-auto`}><option value="">Vložit vzor…</option>{BULK_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></div>
                 <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Předmět" aria-label="Předmět" className={`${inputCls} mt-3`} maxLength={200} />
-                <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={11} aria-label="Text e-mailu" className={`${inputCls} mt-2 font-mono text-[13px]`} />
-                <p className="mt-1 text-xs text-slate-500">Pole v textu: <code>{'{jmeno}'}</code> (jméno klienta), <code>{'{vec}'}</code> (jeho otevřený spis), <code>{'{kancelar}'}</code> (podpis).</p>
+                <textarea ref={area} value={body} onChange={(e) => setBody(e.target.value)} rows={11} aria-label="Text e-mailu" className={`${inputCls} mt-2 font-mono text-[13px]`} />
+                <BlankFields text={subject} onChange={setSubject} />
+                <BlankFields text={body} onChange={setBody} />
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600"><span className="font-semibold">Vložit na místo kurzoru:</span>{[['{jmeno}', 'Jméno klienta'], ['{vec}', 'Jeho otevřený spis'], ['{kancelar}', 'Podpis kanceláře']].map(([t, l]) => <button key={t} type="button" onClick={() => insertField(t)} className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 font-semibold text-indigo-900 hover:bg-indigo-100 cursor-pointer">{l}</button>)}</div>
                 {unknown.length > 0 && <p role="alert" className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-rose-800"><AlertTriangle size={14} aria-hidden="true" /> Neznámé pole: {unknown.map((u) => `{${u}}`).join(', ')}. Doplňte text místo pole (např. ______ jsou místa k vyplnění).</p>}
                 {/_{3,}/.test(subject + body) && <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-amber-900"><AlertTriangle size={14} aria-hidden="true" /> V textu zůstala nedoplněná místa (______).</p>}
             </section>
