@@ -75,7 +75,7 @@ for (let y = fy; y <= ty; y++) {
             for (const x of rows) { const doc = uuidOf(x.odkaz); if (doc) unique.set(doc, x); }
             await courtsFor([...unique.values()].map((x) => x.soud || '(nezadán)'));
             const decisions = [...unique.entries()].map(([doc, x]) => ({
-                doc, court: courtId.get(x.soud || '(nezadán)'), case_no: x.jednaciCislo ?? '', ecli: x.ecli ?? '', decided_on: x.datumVydani ?? null,
+                doc, court: courtId.get(x.soud || '(nezadán)'), case_no: x.jednaciCislo ?? '', ecli: x.ecli ?? '', decided_on: /^\d{4}-\d{2}-\d{2}/.test(String(x.datumVydani ?? '')) ? String(x.datumVydani).slice(0, 10) : null,
                 title: x.predmetRizeni ?? '', keywords: (x.klicovaSlova ?? []).join(', '), refs: refsOf(x.zminenaUstanoveni),
             }));
             for (let i = 0; i < decisions.length; i += 1000) {
