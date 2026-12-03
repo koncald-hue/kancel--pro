@@ -1,7 +1,8 @@
 // Import metadat rozhodnutí okresních, krajských a vrchních soudů z otevřeného API Ministerstva spravedlnosti
 // (https://rozhodnuti.justice.cz/api/opendata, popis: github.com/MSPotevrenadata/soudnirozhonduti_api).
 // Ukládá spisovou značku, soud, ECLI, předmět řízení, klíčová slova a použitá ustanovení. Plný text se nestahuje, načítá se na požádání (/api/pravo/rozhodnuti).
-// Použití: node scripts/legal/justice-import.mjs --from=2025-01 [--to=2026-12]   (opakovatelné, hotové dny se přeskakují)
+// Použití: node scripts/legal/justice-import.mjs --from=2025-01 [--to=2026-12] [--max-mb=480]   (opakovatelné, hotové dny se přeskakují)
+// --max-mb: import se zastaví, když databáze přeroste tuto velikost (bezplatný tarif Supabase má limit 500 MB, Pro 8 GB)
 import fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 
@@ -10,6 +11,7 @@ const [fy, fm] = (args.from ?? '2025-01').split('-').map(Number);
 const [ty, tm] = (args.to ?? new Date().toISOString().slice(0, 7)).split('-').map(Number);
 const BASE = 'https://rozhodnuti.justice.cz/api/opendata';
 const DONE = '.cache/justice-done.json';
+const MAX_MB = Number(args['max-mb'] ?? 480);
 const done = new Set(fs.existsSync(DONE) ? JSON.parse(fs.readFileSync(DONE, 'utf8')) : []);
 
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split('\n').filter((l) => l.includes('=') && !l.startsWith('#')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).replace(/^["']|["']$/g, '')]));
@@ -45,6 +47,8 @@ for (let y = fy; y <= ty; y++) {
         for (const d of days ?? []) {
             const key = d.datum;
             if (done.has(key) && key < new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)) continue;
+            const { data: mb } = await db.rpc('legal_db_size_mb');
+            if (typeof mb === 'number' && mb > MAX_MB) { console.log(`Databáze má ${mb} MB (limit ${MAX_MB} MB), import zastaven před ${key}.`); process.exit(0); }
             const day = Number(key.slice(8));
             const rows = [];
             try {

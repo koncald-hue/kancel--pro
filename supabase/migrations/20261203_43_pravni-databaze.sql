@@ -123,3 +123,9 @@ $$;
 grant execute on function public.search_legal_decisions(text, text, int, boolean) to authenticated;
 
 commit;
+
+-- Velikost databáze v MB (pro pojistku importu judikatury; jen service role)
+create or replace function public.legal_db_size_mb() returns int language sql security definer set search_path = public as $$
+    select (pg_database_size(current_database()) / 1048576)::int
+$$;
+revoke all on function public.legal_db_size_mb() from public, anon, authenticated;
