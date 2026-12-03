@@ -4,7 +4,7 @@ import type { LawyerAccess } from './lawyer';
 
 // Vzory dokumentů s poli. Pole se píše do dvojitých složených závorek: {{klient.jmeno}}.
 // Pole, která počítač zná (věc, klient, advokát, datum), se vyplní sama; ostatní (např. {{castka}}) se při vyplňování zeptají.
-export type LawyerTemplate = { id: string; user_id: string; title: string; category: string; body: string; shared: boolean; created_at: string; updated_at: string; note?: string; starter_id?: string | null };
+export type LawyerTemplate = { id: string; user_id: string; title: string; category: string; body: string; shared: boolean; created_at: string; updated_at: string; note?: string; starter_id?: string | null; content?: unknown };
 
 export type AutoField = { key: string; label: string; group: 'Klient' | 'Věc' | 'Protistrana' | 'Advokát' | 'Obecné' };
 export const AUTO_FIELDS: AutoField[] = [

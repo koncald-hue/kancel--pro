@@ -5,7 +5,9 @@ import { CheckCircle2, FilePlus2, FileText, ListChecks, Loader2, TextCursorInput
 import { supabase } from '@/lib/supabase';
 import { insertRow, loadBundle, uploadCaseFile } from '@/lib/caseFile';
 import { findSameName, nextVersionInfo } from '@/lib/fileVersions';
-import { wordFile, wordInsertText } from '@/lib/officeBridge';
+import { wordFile, wordInsertDocx, wordInsertText } from '@/lib/officeBridge';
+import { buildDocxFromDoc } from '@/lib/docxRich';
+import { docToLegacyBody, fieldsInDoc, fillDoc, parseRichDoc, remainingFields } from '@/lib/richDoc';
 import { clientBlock, deadlinesBlock } from '@/lib/caseBlock';
 import { loadCaseExtras } from '@/lib/caseExtras';
 import { plainPreview } from '@/lib/docx';
@@ -38,8 +40,10 @@ function Panel() {
     }, [caseId, cases]);
     const tpl = templates.find((t) => t.id === tplId) ?? null;
     const auto = useMemo(() => autoValues(item ?? null, access, undefined, client?.id === item?.client_id ? client : null, extras?.id === caseId ? extras.x : null), [item, access, client, extras, caseId]);
-    const customKeys = useMemo(() => (tpl ? fieldsIn(tpl.body).custom : []), [tpl]);
-    const filled = tpl ? fillTemplate(tpl.body, auto, custom) : '';
+    // Formátovaný vzor (sloupec content) se vkládá s formátováním, starší textový jako text
+    const rd = useMemo(() => parseRichDoc(tpl?.content), [tpl]);
+    const customDefs = useMemo(() => (rd ? fieldsInDoc(rd).custom : tpl ? fieldsIn(tpl.body).custom.map((k) => ({ key: k, label: customLabel(k), type: 'text' as const })) : []), [rd, tpl]);
+    const filled = tpl && !rd ? fillTemplate(tpl.body, auto, custom) : '';
 
     async function run(kind: string, fn: () => Promise<string>) {
         setBusy(kind); setMsg(''); setErr('');
@@ -63,9 +67,17 @@ function Panel() {
 
     const insertTemplate = () => run('tpl', async () => {
         if (!tpl) throw new Error('Vyberte vzor.');
-        await wordInsertText(plainPreview(filled));
-        const left = fieldsIn(filled); const n = left.auto.length + left.custom.length;
-        return n ? `Vzor vložen. Zbývá doplnit ${n} polí (jsou v textu ve složených závorkách).` : 'Vzor vložen a vyplněn údaji ze spisu.';
+        let n: number;
+        if (rd) {
+            const doc = fillDoc(rd, auto, custom); n = remainingFields(doc).length;
+            const blob = await buildDocxFromDoc(rd, doc, { title: tpl.title });
+            const bytes = new Uint8Array(await blob.arrayBuffer()); let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
+            try { await wordInsertDocx(btoa(bin)); } catch { await wordInsertText(plainPreview(docToLegacyBody({ ...rd, doc }).replace(/\{\{([^}]+)\}\}/g, '[$1]'))); }
+        } else {
+            await wordInsertText(plainPreview(filled));
+            const left = fieldsIn(filled); n = left.auto.length + left.custom.length;
+        }
+        return n ? `Vzor vložen. Zbývá doplnit ${n} polí (jsou v textu zvýrazněná nebo ve složených závorkách).` : 'Vzor vložen a vyplněn údaji ze spisu.';
     });
     const insertDeadlines = () => run('dl', async () => {
         const text = deadlinesBlock(extras?.id === caseId ? extras.x.deadlines ?? [] : []);
@@ -92,12 +104,12 @@ function Panel() {
                             {templates.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
                         </select>
                     </label>
-                    {customKeys.slice(0, 12).map((k) => (
-                        <label key={k} className="block text-xs font-semibold text-slate-600">{customLabel(k)}
-                            <input value={custom[k] ?? ''} onChange={(e) => setCustom({ ...custom, [k]: e.target.value })} className={`${inputCls} mt-0.5 font-normal`} />
+                    {customDefs.slice(0, 12).map((f) => (
+                        <label key={f.key} className="block text-xs font-semibold text-slate-600">{f.label}
+                            <input type={f.type === 'date' ? 'date' : 'text'} value={custom[f.key] ?? ''} onChange={(e) => setCustom({ ...custom, [f.key]: e.target.value })} className={`${inputCls} mt-0.5 font-normal`} />
                         </label>
                     ))}
-                    {customKeys.length > 12 && <p className="text-xs text-slate-500">Dalších {customKeys.length - 12} polí doplníte přímo ve Wordu.</p>}
+                    {customDefs.length > 12 && <p className="text-xs text-slate-500">Dalších {customDefs.length - 12} polí doplníte přímo ve Wordu.</p>}
                     <button type="button" disabled={!tpl || !!busy} onClick={() => void insertTemplate()} className={`${primaryBtn} w-full justify-center`}>{busy === 'tpl' ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} Vložit vzor do dokumentu</button>
                     <button type="button" disabled={!!busy} onClick={() => void insertDeadlines()} className={`${ghostBtn} w-full justify-center`}>{busy === 'dl' ? <Loader2 size={14} className="animate-spin" /> : <ListChecks size={14} />} Vložit lhůty spisu</button>
                 </div>

@@ -1,0 +1,47 @@
+/* Editor formátovaných vzorů: vzhled se blíží Wordu (stránka, odstavce, seznamy s číslováním, tabulky) */
+.rt-sheet { background: #fff; box-shadow: 0 1px 4px rgb(15 23 42 / 0.18); margin-inline: auto; width: 100%; box-sizing: border-box; color: #0f172a; }
+.rt-sheet .ProseMirror { font-family: var(--rt-font, 'Times New Roman'), var(--rt-generic, serif); font-size: var(--rt-size, 12pt); line-height: var(--rt-line, 1.15); outline: none; min-height: 30rem; overflow-wrap: anywhere; }
+.rt-sheet .ProseMirror p, .rt-sheet .ProseMirror h1, .rt-sheet .ProseMirror h2, .rt-sheet .ProseMirror h3, .rt-sheet .ProseMirror h4 { margin: 0 0 var(--rt-after, 6pt); font-size: inherit; font-weight: inherit; white-space: pre-wrap; }
+.rt-sheet .ProseMirror p:empty::after, .rt-sheet .ProseMirror p > br:only-child { content: ''; }
+.rt-sheet ul { list-style: disc; margin: 0 0 var(--rt-after, 6pt) 1cm; padding: 0; }
+.rt-sheet ol { margin: 0 0 var(--rt-after, 6pt) 1cm; padding: 0; }
+.rt-sheet li > p { margin-bottom: 2pt; }
+.rt-sheet li ul, .rt-sheet li ol { margin-bottom: 0; margin-left: 1cm; }
+.rt-sheet ol[data-legal='true'] { counter-reset: rtlg var(--rt-start, 0); }
+.rt-sheet ol[data-legal='true'] > li { counter-increment: rtlg; }
+.rt-sheet ol[data-legal='true'] > li::marker { content: counters(rtlg, '.') '. '; }
+.rt-sheet ol[data-legal='true'][data-suffix=')'] > li::marker { content: counters(rtlg, '.') ') '; }
+@counter-style rt-dec-dot { system: extends decimal; suffix: '. '; }
+@counter-style rt-dec-par { system: extends decimal; suffix: ') '; }
+.rt-sheet ol[data-fmt='decimal'] { list-style-type: rt-dec-dot; }
+.rt-sheet ol[data-fmt='decimal'][data-suffix=')'] { list-style-type: rt-dec-par; }
+@counter-style rt-alpha-dot { system: extends lower-alpha; suffix: '. '; }
+@counter-style rt-alpha-par { system: extends lower-alpha; suffix: ') '; }
+.rt-sheet ol[data-fmt='lowerLetter'] { list-style-type: rt-alpha-dot; }
+.rt-sheet ol[data-fmt='lowerLetter'][data-suffix=')'] { list-style-type: rt-alpha-par; }
+@counter-style rt-ualpha-dot { system: extends upper-alpha; suffix: '. '; }
+@counter-style rt-ualpha-par { system: extends upper-alpha; suffix: ') '; }
+.rt-sheet ol[data-fmt='upperLetter'] { list-style-type: rt-ualpha-dot; }
+.rt-sheet ol[data-fmt='upperLetter'][data-suffix=')'] { list-style-type: rt-ualpha-par; }
+@counter-style rt-roman-dot { system: extends lower-roman; suffix: '. '; }
+@counter-style rt-roman-par { system: extends lower-roman; suffix: ') '; }
+.rt-sheet ol[data-fmt='lowerRoman'] { list-style-type: rt-roman-dot; }
+.rt-sheet ol[data-fmt='lowerRoman'][data-suffix=')'] { list-style-type: rt-roman-par; }
+@counter-style rt-uroman-dot { system: extends upper-roman; suffix: '. '; }
+@counter-style rt-uroman-par { system: extends upper-roman; suffix: ') '; }
+.rt-sheet ol[data-fmt='upperRoman'] { list-style-type: rt-uroman-dot; }
+.rt-sheet ol[data-fmt='upperRoman'][data-suffix=')'] { list-style-type: rt-uroman-par; }
+.rt-sheet table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: 0 0 var(--rt-after, 6pt); overflow: hidden; }
+.rt-sheet td, .rt-sheet th { position: relative; vertical-align: top; padding: 2pt 5pt; min-width: 2em; box-sizing: border-box; text-align: left; }
+.rt-sheet table[data-borders='true'] td, .rt-sheet table[data-borders='true'] th { border: 1px solid #808080; }
+.rt-sheet table[data-borders='true'] th { background: #e7e9f5; font-weight: 700; }
+.rt-sheet table[data-borders='false'] td, .rt-sheet table[data-borders='false'] th { border: 1px dashed #e2e8f0; font-weight: inherit; text-align: left; }
+.rt-sheet td > p, .rt-sheet th > p { margin-bottom: 0; }
+.rt-sheet .selectedCell { background: #c7d2fe55; }
+.rt-sheet .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #6366f1; pointer-events: none; }
+.rt-sheet .tableWrapper { overflow-x: auto; }
+.rt-pagebreak { border-top: 2px dashed #94a3b8; margin: 12pt 0; text-align: center; font: 600 10px/1 system-ui, sans-serif; color: #64748b; padding-top: 4px; user-select: none; }
+.rt-field { display: inline; background: #fef08a; color: #422006; border-radius: 3px; padding: 0 3px; box-shadow: 0 0 0 1px #eab308; cursor: pointer; white-space: pre-wrap; }
+.rt-field::before { content: '['; opacity: 0.6; } .rt-field::after { content: ']'; opacity: 0.6; }
+.rt-sheet .ProseMirror-selectednode.rt-field, .rt-sheet .rt-field.ProseMirror-selectednode { background: #fde047; box-shadow: 0 0 0 2px #4338ca; }
+.rt-sheet .rt-sug { background: #bae6fd; border-radius: 2px; }
