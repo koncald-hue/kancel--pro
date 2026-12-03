@@ -18,6 +18,7 @@ const dateCz = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00`).toLoca
 export default function LawyerTeam() {
     const { userId } = useLawyer();
     const [overview, setOverview] = useState<FirmOverview | null | undefined>(undefined);
+    const [recruit, setRecruit] = useState<Record<string, boolean>>({});
     const [prices, setPrices] = useState<FirmPrices>(EMPTY_FIRM_PRICES);
     const [error, setError] = useState('');
     const [msg, setMsg] = useState('');
@@ -32,7 +33,8 @@ export default function LawyerTeam() {
     const paymentUrl = process.env.NEXT_PUBLIC_LAWYER_PAYMENT_URL ?? '';
 
     const load = useCallback(async () => {
-        const [o, p, c] = await Promise.all([supabase.rpc('firm_overview'), supabase.rpc('firm_prices'), supabase.rpc('firm_colleagues')]);
+        const [o, p, c, rf] = await Promise.all([supabase.rpc('firm_overview'), supabase.rpc('firm_prices'), supabase.rpc('firm_colleagues'), supabase.rpc('firm_recruit_flags')]);
+        setRecruit(Object.fromEntries(((rf.data ?? []) as { user_id: string; can_recruit: boolean }[]).map((r) => [r.user_id, r.can_recruit])));
         if (!c.error && c.data) setColleagues(c.data as typeof colleagues);
         if (o.error) { setError(/firm_overview|does not exist|find the function/i.test(o.error.message) ? 'Kanceláře ještě nejsou v databázi zapnuté (chybí spuštění souboru firms.sql).' : o.error.message); setOverview(null); return; }
         setError('');
@@ -146,6 +148,7 @@ export default function LawyerTeam() {
                                 <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                                     <span><strong className="text-slate-900">{m.name || m.email || 'Člen'}</strong><span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${m.role === 'owner' ? 'bg-indigo-100 text-indigo-900' : m.role === 'admin' ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-600'}`}>{ROLE_LABELS[m.role]}</span>{m.trainee && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Koncipient</span>}<span className="block text-xs text-slate-500">{m.email} · {VERIFICATION_LABEL[m.verification]}{m.until ? ` · přístup do ${dateCz(m.until)}` : ''}</span></span>
                                     {isOwner && m.role !== 'owner' && <select value={m.role} onChange={(e) => void run(() => supabase.rpc('set_member_role', { p_user: m.user_id, p_role: e.target.value }), 'Role byla změněna.')} aria-label={`Role: ${m.name || m.email}`} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"><option value="member">Člen</option><option value="admin">Správce</option></select>}
+                                    {m.role === 'member' && f && (f.role === 'owner' || f.role === 'admin') && <label className="flex cursor-pointer items-center gap-1 text-xs text-slate-700" title="Člen uvidí uchazeče o práci a stáže a může o nich rozhodovat. Vedoucí a správci je vidí vždy."><input type="checkbox" checked={!!recruit[m.user_id]} onChange={(e) => void run(() => supabase.rpc('set_member_recruit', { p_user: m.user_id, p_value: e.target.checked }), 'Právo řešit nábor bylo změněno.')} className="accent-indigo-700" /> Smí řešit nábor</label>}
                                     {m.user_id !== userId && m.role !== 'owner' && (isOwner || m.role === 'member') && <button type="button" onClick={async () => { if (await confirmAction('Odebrat člena? Ztratí přístup z balíčku kanceláře, jeho data zůstanou jeho.')) void run(() => supabase.rpc('remove_firm_member', { p_user: m.user_id })); }} disabled={busy} aria-label={`Odebrat ${m.name || m.email}`} className="rounded-lg p-1.5 text-rose-700 hover:bg-rose-50"><Trash2 size={15} /></button>}
                                 </li>
                             ))}
