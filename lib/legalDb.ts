@@ -2,7 +2,7 @@
 import { supabase } from './supabase';
 
 export type ProvisionHit = { id: number; act_eli: string; citation: string; act_title: string; section: string; label: string; kind: string; snippet: string; rank: number };
-export type DecisionHit = { id: number; court: string; case_no: string; decided_on: string | null; title: string; summary: string; snippet: string; url: string; rank: number };
+export type DecisionHit = { id: string; court: string; case_no: string; decided_on: string | null; title: string; summary: string; snippet: string; url: string; rank: number };
 export type Provision = { id: number; ord: number; depth: number; kind: string; label: string; section: string; text: string };
 export type Act = { eli: string; citation: string; title: string; short_name: string; effective_from: string | null };
 
@@ -90,10 +90,7 @@ export async function loadDecisionText(uuid: string): Promise<DecisionText> {
 
 // Rozhodnutí, která citují daný paragraf (např. § 2910 občanského zákoníku)
 export async function decisionsCiting(actEli: string, section: string, limit = 15): Promise<DecisionHit[]> {
-    const { data: refs, error } = await supabase.from('legal_decision_refs').select('decision_id').eq('act_eli', actEli).eq('section', section).order('decision_id', { ascending: false }).limit(limit);
+    const { data, error } = await supabase.rpc('legal_decisions_citing', { p_act: actEli, p_section: section, p_limit: limit });
     if (error) throw new Error(error.message);
-    const ids = (refs ?? []).map((r) => r.decision_id as number);
-    if (!ids.length) return [];
-    const { data } = await supabase.from('legal_decisions').select('id, court, case_no, decided_on, title, summary, url').in('id', ids).order('decided_on', { ascending: false });
-    return ((data ?? []) as Omit<DecisionHit, 'snippet' | 'rank'>[]).map((d) => ({ ...d, snippet: '', rank: 1 }));
+    return (data ?? []) as DecisionHit[];
 }

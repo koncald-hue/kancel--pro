@@ -4,8 +4,9 @@ Modul `/kancelar/pravo`: fulltext v zákonech (znění platné k datu importu) a
 
 ## Stav (3. 12. 2026)
 - **Zákony: hotovo.** 24 předpisů, cca 56 tisíc ustanovení (OZ, ZOK, OSŘ, TŘ, TZ, ZP, IZ, advokátní zákon, exekuční řád, ZŘS, SŘS, správní řád, soudní poplatky, stavební zákon, veřejné rejstříky, AML, GDPR zákon, daně, živnostenský zákon, katastr, Ústava, Listina). Seznam je v `scripts/legal/esbirka-import.mjs` (`ACTS`), `--all` importuje všechny platné předpisy (odhad desítky tisíc předpisů, stovky MB až jednotky GB v databázi).
-- **Judikatura: tabulky a vyhledávání hotové, data zatím nejsou.** Viz „Judikatura“ níže.
-- Vazba rozhodnutí na paragrafy: tabulka `legal_decision_refs` je připravená, plní se až s importem rozhodnutí.
+- **Judikatura: okresní, krajské a vrchní soudy z otevřeného API MSp** (`rozhodnuti.justice.cz/api/opendata`, data od 10/2020, cca 620 tisíc rozhodnutí). Import: `node scripts/legal/justice-import.mjs --from=2020-10 [--max-mb=470]`, hotové dny se přeskakují, pro aktualizaci spouštět např. týdně.
+- **Kvůli limitu 500 MB (bezplatný Supabase) je judikatura uložená kompaktně** (migrace 45, tabulka `legal_rulings`, ~0,5 kB na rozhodnutí): bez uloženého tsvectoru (jen index nad výrazem), soud jako číselník `legal_courts`, použitá ustanovení jako `int[]` (kód předpisu * 1000000 + § * 27 + písmeno). Plný text se nestahuje, načítá se z MSp na požádání. Import se sám zastaví nad `--max-mb`.
+- NS, NSS a ÚS hromadný zdroj nemají (viz níže).
 
 ## Zdroje a licence
 | Zdroj | Co | Poznámka |

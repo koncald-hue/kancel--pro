@@ -1,6 +1,6 @@
 // Import metadat rozhodnutí okresních, krajských a vrchních soudů z otevřeného API Ministerstva spravedlnosti
 // (https://rozhodnuti.justice.cz/api/opendata, popis: github.com/MSPotevrenadata/soudnirozhonduti_api).
-// Ukládá spisovou značku, soud, ECLI, předmět řízení, klíčová slova a použitá ustanovení. Plný text se nestahuje, načítá se na požádání (/api/pravo/rozhodnuti).
+// Ukládá kompaktně (tabulka legal_rulings, ~0,5 kB na rozhodnutí): spisovou značku, soud, ECLI, předmět řízení, klíčová slova a použitá ustanovení. Plný text se nestahuje, načítá se na požádání (/api/pravo/rozhodnuti).
 // Použití: node scripts/legal/justice-import.mjs --from=2025-01 [--to=2026-12] [--max-mb=480]   (opakovatelné, hotové dny se přeskakují)
 // --max-mb: import se zastaví, když databáze přeroste tuto velikost (bezplatný tarif Supabase má limit 500 MB, Pro 8 GB)
 import fs from 'node:fs';
@@ -26,19 +26,31 @@ async function get(url, tries = 8) {
     throw new Error(`Nedostupné: ${url}`);
 }
 
-// Předpisy v databázi: „z. č. 89/2012 Sb.“ → /eli/cz/sb/2012/89
-const { data: acts } = await db.from('legal_acts').select('eli');
-const known = new Set((acts ?? []).map((a) => a.eli));
+// Předpisy v databázi: „§ 2910a z. č. 89/2012 Sb.“ → kód předpisu * 1000000 + 2910 * 27 + 1 (viz legal_ref v migraci 45)
+const { data: acts } = await db.from('legal_acts').select('eli, code');
+const codeOf = new Map((acts ?? []).map((a) => [a.eli, a.code]));
 const refsOf = (list) => {
     const out = new Set();
     for (const t of list ?? []) {
-        const m = t.match(/§\s*(\d+[a-z]?)\s+(?:z\.|zák\.)\s*č\.\s*(\d+)\/(\d{4})\s*Sb/i);
-        if (!m) continue;
-        const eli = `/eli/cz/sb/${m[3]}/${m[2]}`;
-        if (known.has(eli)) out.add(`${eli}|§ ${m[1]}`);
+        const m = t.match(/§\s*(\d+)\s*([a-z]?)\s+(?:z\.|zák\.)\s*č\.\s*(\d+)\/(\d{4})\s*Sb/i);
+        if (!m || Number(m[1]) >= 37000) continue;
+        const code = codeOf.get(`/eli/cz/sb/${m[4]}/${m[3]}`);
+        if (code) out.add(code * 1_000_000 + Number(m[1]) * 27 + (m[2] ? m[2].toLowerCase().charCodeAt(0) - 96 : 0));
     }
-    return [...out].map((x) => { const [act_eli, section] = x.split('|'); return { act_eli, section }; });
+    return [...out].sort((a, b) => a - b);
 };
+// Soudy jako číselník (legal_courts)
+const { data: courtRows } = await db.from('legal_courts').select('id, name');
+const courtId = new Map((courtRows ?? []).map((c) => [c.name, c.id]));
+async function courtsFor(names) {
+    const missing = [...new Set(names)].filter((n) => !courtId.has(n));
+    if (missing.length) {
+        const { data, error } = await db.from('legal_courts').upsert(missing.map((name) => ({ name })), { onConflict: 'name' }).select('id, name');
+        if (error) throw new Error(error.message);
+        for (const c of data) courtId.set(c.name, c.id);
+    }
+}
+const uuidOf = (url) => String(url ?? '').match(/finaldoc\/([0-9a-f-]{36})/i)?.[1] ?? null;
 
 let total = 0;
 for (let y = fy; y <= ty; y++) {
@@ -60,21 +72,15 @@ for (let y = fy; y <= ty; y++) {
                 }
             } catch (e) { console.warn(`${key}: přeskočeno (${e.message}), zkusí se při dalším spuštění`); continue; }
             const unique = new Map();
-            for (const x of rows) unique.set(`${x.soud}|${x.jednaciCislo}`, x);
-            const decisions = [...unique.values()].map((x) => ({
-                court: x.soud, case_no: x.jednaciCislo, ecli: x.ecli ?? '', decided_on: x.datumVydani ?? null,
-                title: x.predmetRizeni ?? '', keywords: (x.klicovaSlova ?? []).join(', '),
-                summary: (x.zminenaUstanoveni ?? []).length ? `Použitá ustanovení: ${[...new Set(x.zminenaUstanoveni.map((s) => s.replace(/\s+/g, ' ').trim()))].join('; ')}` : '',
-                url: x.odkaz ?? '', source: 'rozhodnuti.justice.cz',
+            for (const x of rows) { const doc = uuidOf(x.odkaz); if (doc) unique.set(doc, x); }
+            await courtsFor([...unique.values()].map((x) => x.soud || '(nezadán)'));
+            const decisions = [...unique.entries()].map(([doc, x]) => ({
+                doc, court: courtId.get(x.soud || '(nezadán)'), case_no: x.jednaciCislo ?? '', ecli: x.ecli ?? '', decided_on: x.datumVydani ?? null,
+                title: x.predmetRizeni ?? '', keywords: (x.klicovaSlova ?? []).join(', '), refs: refsOf(x.zminenaUstanoveni),
             }));
-            for (let i = 0; i < decisions.length; i += 500) {
-                const chunk = decisions.slice(i, i + 500);
-                const { data, error } = await db.from('legal_decisions').upsert(chunk, { onConflict: 'court,case_no' }).select('id, court, case_no');
+            for (let i = 0; i < decisions.length; i += 1000) {
+                const { error } = await db.from('legal_rulings').upsert(decisions.slice(i, i + 1000), { onConflict: 'doc' });
                 if (error) throw new Error(error.message);
-                const idOf = new Map(data.map((r) => [`${r.court}|${r.case_no}`, r.id]));
-                const refs = [];
-                for (const x of unique.values()) { const id = idOf.get(`${x.soud}|${x.jednaciCislo}`); if (id) for (const r of refsOf(x.zminenaUstanoveni)) refs.push({ decision_id: id, ...r }); }
-                if (refs.length) { const { error: e2 } = await db.from('legal_decision_refs').upsert(refs, { onConflict: 'decision_id,act_eli,section', ignoreDuplicates: true }); if (e2) throw new Error(e2.message); }
             }
             total += decisions.length;
             done.add(key); fs.writeFileSync(DONE, JSON.stringify([...done]));
