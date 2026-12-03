@@ -45,3 +45,4 @@ next-env.d.ts
 
 # OCR (generuje scripts/copy-ocr-assets.mjs)
 /public/ocr/
+.cache/
