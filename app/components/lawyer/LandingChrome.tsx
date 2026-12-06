@@ -155,6 +155,9 @@ export function SiteFooter() {
                     <p className="max-w-3xl">Kancelář slouží k organizaci práce a nenahrazuje právní poradenství ani úsudek advokáta. Lhůty a výpočty jsou pomůckou ke kontrole. Ukázky rozhraní obsahují smyšlená jména a údaje.</p>
                     <p className="shrink-0">© {COMPANY.name}</p>
                 </div>
+                <div className="mt-4 text-xs text-slate-500">
+                    <p>Další projekty: <a href="https://studujpravo.cz" target="_blank" rel="noopener" className={FOOT_LINK}>Studuj právo</a> · <a href="https://vymahacdluhu.cz" target="_blank" rel="noopener" className={FOOT_LINK}>Vymahač dluhů</a> (vymáhání pohledávek pro věřitele)</p>
+                </div>
             </div>
         </footer>
     );
