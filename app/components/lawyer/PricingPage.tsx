@@ -107,10 +107,10 @@ export default function PricingPage() {
                     </div>
                     <div id="novi-klienti" className="mt-14 scroll-mt-24 rounded-3xl bg-indigo-700 p-6 text-white sm:p-10">
                         <p className="flex items-center gap-2 text-sm font-semibold text-indigo-200"><UserPlus size={16} aria-hidden="true" /> V ceně předplatného</p>
-                        <h3 className="mt-2 max-w-3xl text-2xl font-bold leading-tight sm:text-3xl">Kancelář vám hledá nové klienty</h3>
+                        <h3 className="mt-2 max-w-3xl text-2xl font-bold leading-tight sm:text-3xl">Noví klienti ze Studuj právo</h3>
                         <p className="mt-3 max-w-3xl leading-relaxed text-indigo-100">Na studujpravo.cz lidé řeší své právní problémy v poradně, článcích a návodech k životním situacím. Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje. Jste v něm automaticky (vypnout jde kdykoli v Nastavení) a poptávky vám chodí rovnou do Kanceláře, kde z nich jedním klikem založíte klienta i spis.</p>
                         <ul className="mt-5 grid gap-2 text-sm text-indigo-50 sm:grid-cols-3">
-                            {['Žádná provize ani platba za poptávku', 'Zájemce si vás vybere sám, pořadí je náhodné', 'Topované nabídky práce na Studuj právo zdarma'].map((t) => <li key={t} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-indigo-200" aria-hidden="true" />{t}</li>)}
+                            {['Žádná provize ani platba za poptávku', 'Zájemce si vás vybere sám, pořadí je náhodné', 'Inzeráty a praktikanti na Studuj právo, topování inzerátu 99 Kč na 14 dní'].map((t) => <li key={t} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-indigo-200" aria-hidden="true" />{t}</li>)}
                         </ul>
                     </div>
                     <div className="mt-6 flex flex-col gap-4 rounded-3xl border border-amber-200 bg-amber-50 p-6 sm:flex-row sm:items-center sm:p-8">
