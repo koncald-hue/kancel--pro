@@ -58,7 +58,7 @@ export default function LawyerLanding({ initialPrices, reviews }: { initialPrice
                 <div className="mx-auto max-w-6xl">
                     <p className="text-sm font-semibold text-emerald-200">V ceně předplatného</p>
                     <h2 id="klienti-title" className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Kancelář Pro a Studuj právo vám najdou klienty, koncipienty i stážisty. Bez provizí.</h2>
-                    <p className="mt-4 max-w-3xl text-lg leading-relaxed text-emerald-50">Na studujpravo.cz se lidé dozvědí, jaký mají právní problém a co s ním dělat: v poradně, v článcích a v návodech k životním situacím (výpověď z bytu, rozvod, pokuta, dluh, pracovní spor). Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje a pošle mu poptávku. S Kanceláří Pro jste v něm i vy. Hledáte koncipienta, právníka nebo stážistu? Inzerát zadáte přímo v aplikaci a uvidí ho studenti a absolventi práv na Studuj právo.</p>
+                    <p className="mt-4 max-w-3xl text-lg leading-relaxed text-emerald-50">Na studujpravo.cz se lidé dozvědí, jaký mají právní problém a co s ním dělat: v poradně, v článcích a v návodech k životním situacím (výpověď z bytu, rozvod, pokuta, dluh, pracovní spor). Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje a pošle mu poptávku. S Kanceláří Pro jste v něm i vy. Hledáte koncipienta, právníka nebo stážistu? Inzerát zadáte přímo v aplikaci a uvidí ho studenti a absolventi práv na Studuj právo. Studenty, kteří se hlásí o placenou stáž, uvidíte v aplikaci předvybrané podle města a ročníku a kontakt dostanete, když o vaši stáž stojí.</p>
                     <ol className="mt-10 grid gap-4 sm:grid-cols-3">
                         {[
                             ['Člověk se zeptá v poradně', 'Popíše svůj problém. Když je potřeba advokát, pošleme mu katalog advokátů z jeho oboru a kraje.'],
@@ -73,11 +73,11 @@ export default function LawyerLanding({ initialPrices, reviews }: { initialPrice
                         ))}
                     </ol>
                     <ul className="mt-8 grid gap-2 text-sm text-emerald-50 sm:grid-cols-3">
-                        {['Žádná provize ani platba za poptávku: celý honorář je váš', 'Píšou jen ti, kdo to myslí vážně: zájemce popíše věc a za odeslání zaplatí Studuj právo (když nepřijmete, vrací se mu)', 'Inzeráty na koncipienty, právníky a stážisty jsou zdarma, topování stojí 99 Kč na 14 dní. Nechcete nové klienty? Katalog si vypnete jedním kliknutím'].map((t) => <li key={t} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-200" aria-hidden="true" />{t}</li>)}
+                        {['Žádná provize ani platba za poptávku: celý honorář je váš', 'Zájemce popíše věc a za odeslání poptávky zaplatí 99 Kč (když ji nepřijmete, peníze dostane zpět), takže nechodí poptávky jen tak', 'Inzeráty na koncipienty, právníky a stážisty jsou zdarma, topování stojí 99 Kč na 14 dní. Nechcete nové klienty? Katalog si vypnete jedním kliknutím'].map((t) => <li key={t} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-200" aria-hidden="true" />{t}</li>)}
                     </ul>
                     <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
                         <StartButton light />
-                        <p className="text-sm text-emerald-100">Jediný nový klient obvykle pokryje předplatné na dlouho dopředu.</p>
+                        <p className="text-sm text-emerald-100">Kolik poptávek přijde, záleží hlavně na vašem oboru a kraji.</p>
                     </div>
                 </div>
             </section>

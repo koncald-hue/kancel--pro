@@ -49,7 +49,7 @@ export default function FeaturesPage() {
                 <div className="mx-auto max-w-6xl">
                     <p className="text-sm font-semibold text-indigo-700">Noví klienti</p>
                     <h2 className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">Klienti, koncipienti i stážisté ze Studuj právo</h2>
-                    <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-slate-600">Na studujpravo.cz lidé řeší své právní problémy v poradně, článcích a návodech k životním situacím. Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje a pošle mu poptávku. S Kanceláří Pro v něm můžete být i vy. A když hledáte kolegy, zadáte inzerát přímo v aplikaci: uvidí ho studenti a absolventi práv a stáže i studenti v sekci Pro studenty.</p>
+                    <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-slate-600">Na studujpravo.cz lidé řeší své právní problémy v poradně, článcích a návodech k životním situacím. Kdo potřebuje advokáta, vybere si ho v katalogu podle oboru a kraje a pošle mu poptávku. S Kanceláří Pro v něm můžete být i vy. A když hledáte kolegy, zadáte inzerát přímo v aplikaci: uvidí ho studenti a absolventi práv, nabídku stáže i studenti v sekci Pro studenty. Studenty, kteří se hlásí o placenou stáž, navíc vidíte v aplikaci předvybrané podle města a ročníku; kontakt dostanete, když o vaši stáž stojí.</p>
                     <ol className="mt-10 grid gap-6 sm:grid-cols-3">
                         {[
                             ['Jste v katalogu automaticky', 'Použije se váš profil. V Nastavení si vyberete obory a kraje, nebo zobrazení vypnete.'],
