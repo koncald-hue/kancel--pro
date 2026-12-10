@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff, TrendingDown, TrendingUp } from 'lucide-react';
+import { Download, Eye, EyeOff, TrendingDown, TrendingUp } from 'lucide-react';
 import ProfitSection from './ProfitSection';
 import { supabase } from '@/lib/supabase';
 import { loadCases, type LegalCase } from '@/lib/cases';
 import { czk, formatMinutes } from '@/lib/lawyer';
 import { teamStats } from '@/lib/teamProfit';
+import { csvFile } from '@/lib/accountantExport';
+import { downloadTextFile } from '@/lib/caseFile';
 import { byCase, byWeek, changePct, forecast, inMonth, monthEnd, monthOf, monthStart, shiftMonth, sumEntries, type Entry } from '@/lib/mgmt';
 import { DEMO_MARK_LIKE } from '@/lib/demoMarks';
 
@@ -87,6 +89,16 @@ export default function LawyerManagement() {
         };
     }, [entries, cases, ym, prev, today]);
 
+    // Sestava pro Excel: všechny spisy za tento a minulý měsíc (na obrazovce je jen osm největších)
+    function downloadReport() {
+        const rows = [ym, prev].flatMap((m) => byCase(inMonth(entries ?? [], m)).map((r) => {
+            const c = cases.find((x) => x.id === r.caseId);
+            return [monthName(m), r.caseId ? (c?.title ?? 'Spis') : 'Čas bez přiřazeného spisu', c?.client_name ?? '', (r.minutes / 60).toFixed(2).replace('.', ','), Math.round(r.amount)];
+        }));
+        const file = csvFile(`sestava-prace-${ym}.csv`, ['Měsíc', 'Spis', 'Klient', 'Hodiny', 'Hodnota práce (Kč)'], rows);
+        downloadTextFile(file.name, String(file.content), 'text/csv;charset=utf-8');
+    }
+
     if (error) return <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{error}</p>;
     if (!view) return <p className="text-sm text-slate-500" role="status">Načítám přehled…</p>;
     const { cur, old, fc } = view;
@@ -95,6 +107,8 @@ export default function LawyerManagement() {
     return (
         <div className="space-y-5">
             <p className="max-w-3xl text-sm leading-relaxed text-slate-600">Přehled, jak se vám daří tento měsíc. Vychází z času, který zapisujete u spisů (Výkazy práce): kolik jste odpracovali, jakou to má hodnotu podle vaší sazby a kolik z toho už je vyfakturováno. Prognóza odhaduje konec měsíce podle dosavadního tempa. Pokud pracujete sami, najdete tu jen své číslo, výkon kolegů uvidí vedoucí kanceláře.</p>
+            <button type="button" onClick={downloadReport} disabled={!entries?.length} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:border-indigo-700 disabled:cursor-default disabled:opacity-50"><Download size={15} aria-hidden="true" /> Stáhnout sestavu pro Excel</button>
+
             <section className="grid gap-4 md:grid-cols-3">
                 <div className={card}><p className="text-sm text-slate-500">Hodiny, {monthName(ym)}</p><p className="mt-1 text-3xl font-extrabold text-slate-900">{formatMinutes(cur.minutes)}</p><p className="mt-1"><Change cur={cur.minutes} prev={old.minutes} /></p><p className="mt-1 text-xs text-slate-500">Minulý měsíc: {formatMinutes(old.minutes)}</p></div>
                 <div className={card}><p className="text-sm text-slate-500">Hodnota práce</p><p className="mt-1 text-3xl font-extrabold text-slate-900">{czk(cur.amount)}</p><p className="mt-1"><Change cur={cur.amount} prev={old.amount} /></p><p className="mt-1 text-xs text-slate-500">Z toho vyfakturováno {czk(cur.billedAmount)}, k vyfakturování {czk(cur.amount - cur.billedAmount)}</p></div>
