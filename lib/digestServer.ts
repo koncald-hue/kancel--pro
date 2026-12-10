@@ -9,7 +9,7 @@ export async function collectDigest(db: SupabaseClient, userId: string, today: s
     const week = addDays(today, 7); const since = `${addDays(today, -7)}T00:00:00Z`;
     const [la, cases] = await Promise.all([
         db.from('lawyer_access').select('display_name').eq('user_id', userId).maybeSingle(),
-        db.from('cases').select('id, title, status, archive_until, disposal').eq('user_id', userId),
+        db.from('cases').select('id, title, status, archive_until, disposal').eq('user_id', userId).is('deleted_at', null),
     ]);
     const myCases = (cases.data ?? []) as { id: string; title: string; status: string; archive_until: string | null; disposal: string | null }[];
     const title = new Map(myCases.map((c) => [c.id, c.title]));
@@ -31,7 +31,7 @@ export async function collectDigest(db: SupabaseClient, userId: string, today: s
     // Zastupování: jméno nepřítomného a počet jeho termínů na týden (bez názvů, ty uvidí zástupce v aplikaci)
     const substituting: DigestInput['substituting'] = [];
     for (const s of ((subs.error ? [] : subs.data) ?? []) as { user_id: string; to_on: string }[]) {
-        const [p, theirCases] = await Promise.all([db.from('lawyer_access').select('display_name, email').eq('user_id', s.user_id).maybeSingle(), db.from('cases').select('id').eq('user_id', s.user_id)]);
+        const [p, theirCases] = await Promise.all([db.from('lawyer_access').select('display_name, email').eq('user_id', s.user_id).maybeSingle(), db.from('cases').select('id').eq('user_id', s.user_id).is('deleted_at', null)]);
         const cids = ((theirCases.data ?? []) as { id: string }[]).map((c) => c.id);
         const n = cids.length ? (await db.from('case_deadlines').select('id', { count: 'exact', head: true }).in('case_id', cids).eq('done', false).lte('due_date', week)).count ?? 0 : 0;
         substituting.push({ name: String(p.data?.display_name || p.data?.email || 'kolega'), to_on: s.to_on, deadlines: n });
@@ -56,6 +56,8 @@ export async function digestFor(db: SupabaseClient, userId: string, today: strin
 export async function clientDigestFor(db: SupabaseClient, caseId: string, userId: string, today: string) {
     const since = `${today.slice(0, 10)}T00:00:00Z`;
     const weekAgo = new Date(Date.parse(since) - 7 * 86_400_000).toISOString();
+    const { data: live } = await db.from('cases').select('id').eq('id', caseId).is('deleted_at', null).maybeSingle();
+    if (!live) return null; // spis v koši: klientovi nic neposíláme
     const [news, tasks, la, link] = await Promise.all([
         db.from('case_entries').select('id', { count: 'exact', head: true }).eq('case_id', caseId).eq('client_visible', true).gte('created_at', weekAgo),
         db.from('client_requests').select('id', { count: 'exact', head: true }).eq('case_id', caseId).eq('done', false),

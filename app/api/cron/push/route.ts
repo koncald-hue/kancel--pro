@@ -27,7 +27,7 @@ export async function GET(req: Request) {
         if (!todo.length) { skipped += list.length; continue; }
         const { data: ok } = await db.rpc('has_lawyer_access', { p_user: userId });
         if (ok !== true) { skipped += todo.length; continue; }
-        const { data: cases } = await db.from('cases').select('id').eq('user_id', userId).neq('status', 'done');
+        const { data: cases } = await db.from('cases').select('id').eq('user_id', userId).neq('status', 'done').is('deleted_at', null);
         const ids = (cases ?? []).map((c) => c.id as string);
         const rows = ids.length ? (await db.from('case_deadlines').select('due_date').in('case_id', ids).eq('done', false).lte('due_date', new Date(Date.parse(`${today}T12:00:00Z`) + 3 * 86_400_000).toISOString().slice(0, 10))).data ?? [] : [];
         const msg = buildPushMessage(countDeadlines(rows as { due_date: string }[], today), today);

@@ -17,10 +17,14 @@ export async function GET(req: Request) {
     if (!db) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
     if (!mailConfigured()) return NextResponse.json({ error: 'mail_off' }, { status: 503 });
     const since = new Date(Date.now() - 200 * 86_400_000).toISOString();
-    const { data, error } = await db.from('signature_requests').select('id, user_id, title, signer_name, signer_email, status, level, created_at, expires_at, reminder_count, expiry_notified, package_id').eq('status', 'pending').gte('created_at', since).limit(2000);
+    const { data, error } = await db.from('signature_requests').select('id, user_id, title, signer_name, signer_email, status, level, created_at, expires_at, reminder_count, expiry_notified, package_id, case_id').eq('status', 'pending').gte('created_at', since).limit(2000);
     if (error) return NextResponse.json({ error: 'unavailable', hint: 'Chybí spuštění podpisy-balicky.sql.' }, { status: 503 });
     const now = new Date();
-    const rows = (data ?? []) as Row[];
+    // Žádosti u spisů v koši se nepřipomínají ani neoznamují
+    const trash = await db.from('cases').select('id').not('deleted_at', 'is', null);
+    if (trash.error) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
+    const trashed = new Set((trash.data ?? []).map((c) => c.id as string));
+    const rows = ((data ?? []) as (Row & { case_id: string })[]).filter((r) => !trashed.has(r.case_id));
     let reminded = 0, expired = 0, failed = 0, skipped = 0;
     const access = new Map<string, boolean>();
     const hasAccess = async (u: string) => { if (!access.has(u)) access.set(u, (await db.rpc('has_lawyer_access', { p_user: u })).data === true); return access.get(u) as boolean; };

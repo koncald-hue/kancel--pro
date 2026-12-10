@@ -79,6 +79,25 @@ export async function updateCase(id: string, patch: Partial<Pick<LegalCase, 'ste
     if (error) throw new Error(error.message);
 }
 
+// Koš: spis se jen schová (databázová funkce, smí jen vlastník) a jde obnovit. deleteCase maže natrvalo a volá se jen z koše.
+export type TrashedCase = { id: string; title: string; client_name: string | null; deleted_at: string };
+
+export async function trashCase(id: string) {
+    const { error } = await supabase.rpc('trash_case', { p_case: id });
+    if (error) throw new Error(error.message);
+}
+
+export async function restoreCase(id: string) {
+    const { error } = await supabase.rpc('restore_case', { p_case: id });
+    if (error) throw new Error(error.message);
+}
+
+export async function loadTrashedCases(): Promise<TrashedCase[]> {
+    const { data, error } = await supabase.rpc('trashed_cases');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as TrashedCase[];
+}
+
 export async function deleteCase(id: string) {
     const { error } = await supabase.from('cases').delete().eq('id', id);
     if (error) throw new Error(error.message);

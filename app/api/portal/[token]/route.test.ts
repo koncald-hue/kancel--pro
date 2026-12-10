@@ -16,7 +16,7 @@ vi.mock('@/lib/serverSupabase', async (importOriginal) => {
     const original = await importOriginal<typeof import('@/lib/serverSupabase')>();
     const from = (table: string) => {
         const chain: Record<string, unknown> = {};
-        for (const m of ['select', 'eq', 'or', 'order', 'update']) chain[m] = () => chain;
+        for (const m of ['select', 'eq', 'is', 'or', 'order', 'update']) chain[m] = () => chain;
         chain.maybeSingle = async () => ({ data: tables[table]?.[0] ?? null });
         chain.then = (resolve: (v: unknown) => unknown) => Promise.resolve({ data: tables[table] ?? [] }).then(resolve);
         return chain;
@@ -35,6 +35,14 @@ describe('client portal API', () => {
         expect(text).toContain('Moje spisy');
         expect(text).not.toContain('secret-lawyer-id');
         expect(text).not.toContain('Interní název');
+    });
+
+    it('answers 404 when the case is in the trash', async () => {
+        const live = tables.cases;
+        tables.cases = []; // dotaz s deleted_at is null nic nevrátí
+        const res = await GET(new Request('http://x/api/portal/t'), { params: Promise.resolve({ token }) });
+        tables.cases = live;
+        expect(res.status).toBe(404);
     });
 
     it('answers 404 for a malformed token', async () => {

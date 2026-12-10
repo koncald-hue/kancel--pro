@@ -17,6 +17,9 @@ export async function findActiveLink(db: SupabaseClient, token: string): Promise
     if (!isValidToken(token)) return null;
     const { data } = await db.from('client_links').select('*').eq('token', token).maybeSingle();
     if (!data || !isLinkActive(data as LinkRow)) return null;
+    // Spis v koši klientovi neukazujeme
+    const { data: live } = await db.from('cases').select('id').eq('id', data.case_id).is('deleted_at', null).maybeSingle();
+    if (!live) return null;
     // Klientský odkaz funguje jen u advokáta, jehož totožnost ověřil tým (ochrana proti vydávání se za advokáta)
     const { data: lawyer } = await db.from('lawyer_access').select('verification_status, profession, verified_at, bar_number, status, until').eq('user_id', data.user_id).maybeSingle();
     return { ...(data as object), verified: lawyer?.verification_status === 'verified', subscribed: !!lawyer && (lawyer.status === 'active' || lawyer.status === 'trial') && (!lawyer.until || String(lawyer.until) >= new Date().toISOString().slice(0, 10)), profession: (lawyer?.profession as string) ?? 'advokat', verified_at: (lawyer?.verified_at as string | null) ?? null, bar_number: (lawyer?.bar_number as string) ?? '' } as LinkRow;

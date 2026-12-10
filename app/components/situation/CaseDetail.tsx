@@ -8,8 +8,8 @@ import { ArrowLeft, BookOpenCheck, BadgeCheck, BookUser, CalendarClock, Calendar
 import { useAuth } from '../site/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { hasLawyerAccess, useLawyerAccess } from '@/lib/lawyer';
-import { buildIcs, collectDeadlines, describeCaseError, downloadTextFile, loadBundle, removeCaseStorage, type CaseBundle } from '@/lib/caseFile';
-import { daysUntil, deleteCase, loadCase, updateCase, type LegalCase } from '@/lib/cases';
+import { buildIcs, collectDeadlines, describeCaseError, downloadTextFile, loadBundle, type CaseBundle } from '@/lib/caseFile';
+import { daysUntil, loadCase, trashCase, updateCase, type LegalCase } from '@/lib/cases';
 import CaseOverviewTab from './CaseOverviewTab';
 import CaseKatastrTab from './CaseKatastrTab';
 import CaseDataMessagesTab from './CaseDataMessagesTab';
@@ -123,10 +123,9 @@ export default function CaseDetail({ variant = 'citizen' }: { variant?: 'citizen
     };
 
     const remove = async () => {
-        if (!await confirmAction(`Opravdu smazat celý spis „${item.title}“ včetně souborů? Nelze vrátit zpět.`, { title: 'Smazat celý spis?', confirmLabel: 'Smazat spis', typeToConfirm: 'SMAZAT' })) return;
+        if (!await confirmAction(`Přesunout spis „${item.title}“ do koše? Obnovit ho můžete kdykoli v seznamu spisů dole v Koši.`, { title: 'Přesunout do koše?', confirmLabel: 'Přesunout do koše' })) return;
         try {
-            await removeCaseStorage(bundle.files);
-            await deleteCase(item.id);
+            await trashCase(item.id);
             router.push(listPath);
         } catch (err) { fail(err); }
     };
@@ -246,7 +245,7 @@ export default function CaseDetail({ variant = 'citizen' }: { variant?: 'citizen
 
             <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
                 <button type="button" onClick={() => patchItem({ status: item.status === 'done' ? 'open' : 'done' })} className={ghostBtn}><Check size={15} /> {item.status === 'done' ? 'Znovu otevřít případ' : 'Označit jako vyřešený'}</button>
-                {isOwner && <button type="button" onClick={() => void remove()} className="inline-flex items-center gap-1.5 text-sm text-rose-700 hover:underline cursor-pointer"><Trash2 size={14} /> Smazat celý spis</button>}
+                {isOwner && <button type="button" onClick={() => void remove()} className="inline-flex items-center gap-1.5 text-sm text-rose-700 hover:underline cursor-pointer"><Trash2 size={14} /> Přesunout spis do koše</button>}
             </footer>
         </div>
     );

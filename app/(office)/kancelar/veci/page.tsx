@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import LawyerShell from '@/app/components/lawyer/LawyerShell';
 import LawyerCases from '@/app/components/lawyer/LawyerCases';
+import CaseTrash from '@/app/components/lawyer/CaseTrash';
 
 export const metadata: Metadata = {
     title: 'Kancelář | Kancelář Pro',
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-    return <LawyerShell active="veci"><LawyerCases /></LawyerShell>;
+    return <LawyerShell active="veci"><LawyerCases /><CaseTrash /></LawyerShell>;
 }

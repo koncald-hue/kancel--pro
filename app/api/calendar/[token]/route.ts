@@ -27,8 +27,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
     const shared = await db.from('case_members').select('case_id').eq('user_id', uid);
     const sharedIds = shared.error ? [] : ((shared.data ?? []) as { case_id: string }[]).map((m) => m.case_id);
     const [own, other] = await Promise.all([
-        db.from('cases').select('id, title, event_date, deadline_ids, status').eq('user_id', uid).eq('status', 'open'),
-        sharedIds.length ? db.from('cases').select('id, title, event_date, deadline_ids, status').in('id', sharedIds).eq('status', 'open') : Promise.resolve({ data: [] as unknown[] }),
+        db.from('cases').select('id, title, event_date, deadline_ids, status').eq('user_id', uid).eq('status', 'open').is('deleted_at', null),
+        sharedIds.length ? db.from('cases').select('id, title, event_date, deadline_ids, status').in('id', sharedIds).eq('status', 'open').is('deleted_at', null) : Promise.resolve({ data: [] as unknown[] }),
     ]);
     const cases = [...((own.data ?? []) as LegalCase[]), ...((other.data ?? []) as LegalCase[])];
     const ids = cases.map((c) => c.id);
