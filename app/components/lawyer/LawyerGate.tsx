@@ -12,6 +12,7 @@ import Onboarding from './Onboarding';
 import { onboardingComplete } from '@/lib/onboarding';
 import AuthForm from '../site/AuthForm';
 import MfaChallenge from './MfaChallenge';
+import MfaRequired from './MfaRequired';
 import { useMfaState } from '@/lib/mfa';
 import { LogoSvg } from '@/lib/logo';
 import { captureFoundingCode, FOUNDING_KEY, forgetFoundingCode, redeemFoundingCode } from '@/lib/foundingCode';
@@ -83,6 +84,8 @@ export default function LawyerGate({ children, allowExpired = false }: { childre
     }
     // Druhý faktor zapnutý, ale v této relaci ještě nepotvrzený: nic dalšího se neotevře
     if (mfa.needed) return <MfaChallenge factorId={mfa.factorId} email={account.email ?? ''} onDone={() => { setMfaVersion((v) => v + 1); setVersion((v) => v + 1); }} onLogout={logout} />;
+    // Dvoufázové přihlášení je povinné: bez nastaveného druhého faktoru se pracovní prostor neotevře
+    if (!mfa.enrolled) return <MfaRequired email={account.email ?? ''} onDone={() => { setMfaVersion((v) => v + 1); setVersion((v) => v + 1); }} onLogout={logout} />;
     if (state.error === 'setup') return <Box><p className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-slate-700">Kancelář ještě není v databázi zapnutá (chybí spuštění SQL lawyer.sql).</p></Box>;
 
     const access = state.access;

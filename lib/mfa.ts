@@ -33,10 +33,11 @@ export async function removeTotp(factorId: string): Promise<void> {
     if (error) throw new Error(error.message);
 }
 
-export type MfaState = { loading: boolean; needed: boolean; factorId: string };
-// Po přihlášení heslem: je u účtu zapnutý druhý faktor, který ještě v této relaci nebyl potvrzen?
+export type MfaState = { loading: boolean; needed: boolean; factorId: string; enrolled: boolean };
+// Po přihlášení heslem: má účet zapnutý druhý faktor (enrolled) a je ho v této relaci ještě potřeba potvrdit (needed)?
+// Když se stav nepodaří zjistit, nikoho kvůli tomu nezamykáme (enrolled: true).
 export function useMfaState(userId: string | undefined, version = 0): MfaState {
-    const [s, setS] = useState<{ key: string; needed: boolean; factorId: string }>({ key: '', needed: false, factorId: '' });
+    const [s, setS] = useState<{ key: string; needed: boolean; factorId: string; enrolled: boolean }>({ key: '', needed: false, factorId: '', enrolled: false });
     const key = userId ? `${userId}:${version}` : '';
     useEffect(() => {
         if (!userId) return;
@@ -44,13 +45,15 @@ export function useMfaState(userId: string | undefined, version = 0): MfaState {
         (async () => {
             try {
                 const lvl = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-                const needed = lvl.data?.nextLevel === 'aal2' && lvl.data.currentLevel !== 'aal2';
+                if (lvl.error || !lvl.data) throw new Error('mfa');
+                const enrolled = lvl.data.nextLevel === 'aal2';
+                const needed = enrolled && lvl.data.currentLevel !== 'aal2';
                 const f = needed ? await listTotp() : [];
-                if (alive) setS({ key, needed: needed && f.length > 0, factorId: f[0]?.id ?? '' });
-            } catch { if (alive) setS({ key, needed: false, factorId: '' }); }
+                if (alive) setS({ key, needed: needed && f.length > 0, factorId: f[0]?.id ?? '', enrolled });
+            } catch { if (alive) setS({ key, needed: false, factorId: '', enrolled: true }); }
         })();
         return () => { alive = false; };
     }, [userId, key]);
     const ready = !!userId && s.key === key;
-    return { loading: !!userId && !ready, needed: ready && s.needed, factorId: ready ? s.factorId : '' };
+    return { loading: !!userId && !ready, needed: ready && s.needed, factorId: ready ? s.factorId : '', enrolled: ready && s.enrolled };
 }

@@ -7,7 +7,7 @@ import { enrollTotp, listTotp, removeTotp, verifyCode, type TotpFactor } from '@
 import { ghostBtn, inputCls, primaryBtn } from '../situation/caseUi';
 
 // Nastavení dvoufázového přihlášení: zapnutí (QR kód), přidání druhého zařízení, vypnutí
-export default function MfaCard() {
+export default function MfaCard({ onEnabled }: { onEnabled?: () => void }) {
     const [factors, setFactors] = useState<TotpFactor[] | null>(null);
     const [setup, setSetup] = useState<{ id: string; qr: string; secret: string } | null>(null);
     const [code, setCode] = useState('');
@@ -26,12 +26,13 @@ export default function MfaCard() {
     async function confirm() {
         if (!setup) return;
         setBusy(true); setError('');
-        try { await verifyCode(setup.id, code); setSetup(null); setNote('Zapnuto. Od příštího přihlášení budete zadávat kód z aplikace.'); await load(); }
+        try { await verifyCode(setup.id, code); setSetup(null); setNote('Zapnuto. Od příštího přihlášení budete zadávat kód z aplikace.'); await load(); onEnabled?.(); }
         catch (e) { setError(e instanceof Error ? e.message : 'Ověření se nepodařilo.'); }
         finally { setBusy(false); }
     }
     async function remove(f: TotpFactor) {
-        if ((factors ?? []).length === 1 && !await confirmAction('Vypnout dvoufázové přihlášení? Účet pak bude chráněný jen heslem.')) return;
+        if ((factors ?? []).length === 1) { setError('Dvoufázové přihlášení je povinné. Chcete-li vyměnit telefon, nejdřív přidejte nové zařízení a potom odeberte staré.'); return; }
+        if (!await confirmAction(`Odebrat zařízení „${f.friendly_name || 'Ověřovací aplikace'}“?`)) return;
         setBusy(true); setError('');
         try { await removeTotp(f.id); await load(); setNote('Zařízení odebráno.'); }
         catch (e) { setError(e instanceof Error ? e.message : 'Nepodařilo se odebrat.'); }
