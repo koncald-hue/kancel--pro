@@ -5,6 +5,7 @@ import { rateLimited } from '@/lib/serverSupabase';
 import { ASSIST_SYSTEM, TOOLS, validateSuggestions } from '@/lib/tools';
 import { mfaBlocked } from '@/lib/serverMfa';
 import { aiConsented } from '@/lib/serverAi';
+import { loadShield } from '@/lib/serverAiShield';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder';
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => null) as { q?: unknown } | null;
     const q = typeof body?.q === 'string' ? body.q.trim().slice(0, 200) : '';
+    // Štít: i do nápovědy odchází text až po zakrytí osobních údajů
+    const shield = await loadShield(user);
     if (q.length < 3) return NextResponse.json({ suggestions: [] });
     const key = `${u.user.id}:${q.toLowerCase()}`;
     const hit = cache.get(key);
@@ -36,9 +39,9 @@ export async function POST(req: Request) {
     try {
         client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
         const catalog = TOOLS.map((t) => `${t.id}: ${t.name}. ${t.desc}`).join('\n');
-        const res = await client.chat.completions.create({ model: 'gpt-4o-mini', temperature: 0, max_tokens: 400, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: ASSIST_SYSTEM }, { role: 'user', content: `Katalog:\n${catalog}\n\nUživatel napsal: ${JSON.stringify(q)}` }] }, { signal: AbortSignal.timeout(12_000) });
+        const res = await client.chat.completions.create({ model: 'gpt-4o-mini', temperature: 0, max_tokens: 400, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: ASSIST_SYSTEM }, { role: 'user', content: `Katalog:\n${catalog}\n\nUživatel napsal: ${JSON.stringify(shield.hide(q))}` }] }, { signal: AbortSignal.timeout(12_000) });
         let raw: unknown = null; try { raw = JSON.parse(res.choices[0]?.message?.content ?? ''); } catch { raw = null; }
-        const out = { suggestions: validateSuggestions(raw).map((s) => ({ id: s.tool.id, name: s.tool.name, href: s.tool.href, desc: s.tool.desc, reason: s.reason })) };
+        const out = { suggestions: validateSuggestions(raw).map((s) => ({ id: s.tool.id, name: s.tool.name, href: s.tool.href, desc: s.tool.desc, reason: shield.restore(s.reason) })) };
         if (cache.size > 500) cache.clear();
         cache.set(key, { at: Date.now(), out });
         return NextResponse.json(out);

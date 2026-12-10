@@ -6,7 +6,7 @@ import { confirmAction } from './confirm';
 
 // Hlavní vypínač AI (lawyer_access.ai_consent_at) pro všechna místa s AI. Změna na jednom místě se hned projeví všude.
 const EVENT = 'kancelar-ai-souhlas';
-export const AI_TURN_ON_TEXT = 'Zapnout asistenta (AI)? Text, který k AI výslovně pošlete, zpracuje OpenAI, pravděpodobně mimo EU. Rodná čísla, účty, e-maily a telefony se předtím zakryjí, jména a adresy ne. Vypnout ho můžete kdykoli.';
+export const AI_TURN_ON_TEXT = 'Zapnout asistenta (AI)? Text, který k AI výslovně pošlete, zpracuje OpenAI, pravděpodobně mimo EU. Osobní údaje (jména klientů a účastníků, adresy, rodná čísla, účty, e-maily, telefony) Kancelář předtím zakryje a v odpovědi je vrátí zpět. Vypnout ho můžete kdykoli.';
 
 export function useAiConsent() {
     const [on, setOn] = useState<boolean | null>(null);

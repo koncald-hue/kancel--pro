@@ -14,8 +14,10 @@ export default function AiSettingsCard() {
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-slate-700">
                 <li>AI jen navrhuje text. Nic nemaže, nic neposílá klientům a nezapisuje do výkazů ani faktur.</li>
                 <li>Každé místo, kde AI pracuje, je označené a odesílá se jen to, co sami potvrdíte.</li>
-                <li>Používá se v Asistentovi ve spisu, ve Strategii obrany, v Rešerši, u návrhu spisu k e-mailu a v nápovědě při hledání.</li>
-                <li>Poskytovatel je OpenAI, data zpracuje pravděpodobně mimo EU. Rodná čísla, účty, e-maily a telefony se před odesláním zakryjí, jména a adresy ne.</li>
+                <li><strong>Před každým odesláním Kancelář text projde a osobní údaje zakryje:</strong> jména klientů, účastníků a kontaktů, které vedete (i v jiných pádech), jména rozpoznaná v textu, adresy, data narození, IČO, rodná čísla, účty, e-maily a telefony. Nahradí je značkami jako [Osoba 1] a odpověď vám vrátí se skutečnými údaji. Tabulka nahrazení se nikam neukládá.</li>
+                <li>U každé odpovědi je vidět, co se zakrylo, a jde zobrazit přesně ten text, který odešel.</li>
+                <li>Používá se v Asistentovi ve spisu (přehled, koncepty, kontrola podání, zápis z jednání, porovnání verzí), ve Strategii obrany, v Rešerši, u druhého názoru na lhůty z datové zprávy, při vytažení pohledávek pro platební rozkaz, u návrhu spisu k e-mailu a v nápovědě při hledání.</li>
+                <li>Poskytovatel je OpenAI, data zpracuje pravděpodobně mimo EU, proto je AI ve výchozím stavu vypnutá. Rozpoznávání jmen není neomylné (neobvyklé jméno nebo popis osoby), u důvěrných věcí zvažte, co odesíláte.</li>
             </ul>
             {on !== null && <button type="button" onClick={() => void set(!on)} disabled={busy} className={`${on ? ghostBtn : primaryBtn} mt-4`}>{on ? 'Vypnout asistenta (AI)' : 'Zapnout asistenta (AI)'}</button>}
             {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-900">{error}</p>}

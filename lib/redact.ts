@@ -1,5 +1,6 @@
 // Zakrytí osobních identifikátorů před odesláním textu poskytovateli AI. Jde o POMŮCKU: pozná čísla s pevným tvarem
-// (rodná čísla, účty, IBAN, e-maily, telefony, čísla spisů ponechává). Jména, adresy a popisy osob NEPOZNÁ.
+// (rodná čísla, účty, IBAN, e-maily, telefony, čísla spisů ponechává). Jména a adresy řeší štít v lib/anonymizer.ts (createShield),
+// který server používá u každého volání AI (lib/serverAiShield.ts).
 // Advokát proto vždy vidí, co přesně odejde, a může text upravit.
 // Rodné číslo: šest číslic s platným měsícem (01-12, 21-32, 51-62, 71-82) a dnem, lomítko, tři nebo čtyři číslice
 const validRc = (m: string) => { const d = m.replace(/\D/g, ''); const mm = Number(d.slice(2, 4)) % 50 % 20; const dd = Number(d.slice(4, 6)); return mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31; };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CalendarClock, Check, FileSearch, Loader2, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, FileSearch, Loader2, Plus, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { insertConfirmedDeadline, insertRow } from '@/lib/caseFile';
 import type { LegalCase } from '@/lib/cases';
@@ -12,6 +12,11 @@ import type { Downloaded, Record_ } from '@/lib/isds';
 import { UNIT_LABELS, computeAbsolute, computeEnd, czDate, deliveryOf, explain, parseDateInput, pragueDate, unitText, type Unit } from '@/lib/lhuty';
 import { TRIGGER_LABELS, analyzeText, type Analysis, type Candidate } from '@/lib/lhutyExtract';
 import { ghostBtn, inputCls, primaryBtn } from '../situation/caseUi';
+import { askAi, type ShieldInfo } from '@/lib/aiClient';
+import { parseAiDeadlines } from '@/lib/aiTasks';
+import { useAiConsent } from '@/lib/aiConsent';
+import AiSwitch from './AiSwitch';
+import AiShieldNote from './AiShieldNote';
 
 type FileResult = { name: string; status: 'ok' | 'noText' | 'unsupported' | 'error'; analysis?: Analysis; reason?: string };
 type Row = { key: string; sel: boolean; c: Candidate; title: string; n: string; unit: Unit; event: string; absolute: string; manual: boolean };
@@ -33,6 +38,9 @@ export default function DeadlinesFromMessage({ record, msg, downloadedNow, cases
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [done, setDone] = useState('');
+    const [texts, setTexts] = useState<{ name: string; text: string }[]>([]);
+    const [ai, setAi] = useState<{ busy: boolean; note: string; shield: ShieldInfo | null }>({ busy: false, note: '', shield: null });
+    const { on: aiOn } = useAiConsent();
 
     const deliveryIso = parseDateInput(deliveryText);
     const changed = !!deliveryIso && !!delivery.date && deliveryIso !== delivery.date;
@@ -43,14 +51,16 @@ export default function DeadlinesFromMessage({ record, msg, downloadedNow, cases
         (async () => {
             const results: FileResult[] = [];
             const all: Row[] = [];
+            const read: { name: string; text: string }[] = [];
             for (const f of msg.files) {
                 const r = await extractText(fromBase64(f.base64, f.mime), f.name, 80_000);
                 if (!r.ok) { results.push({ name: f.name, status: /Tento typ/.test(r.reason) ? 'unsupported' : /žádný text/.test(r.reason) ? 'noText' : 'error', reason: r.reason }); continue; }
+                read.push({ name: f.name, text: r.text });
                 const analysis = analyzeText(r.text, f.name);
                 results.push({ name: f.name, status: 'ok', analysis });
                 for (const c of analysis.candidates) all.push({ key: c.id, sel: c.confidence === 'vysoka', c, title: c.label, n: String(c.n ?? ''), unit: c.unit ?? 'den', event: c.trigger === 'doruceni' ? '' : '', absolute: c.date ? czDate(c.date) : '', manual: false });
             }
-            if (alive) { setFiles(results); setRows(all); }
+            if (alive) { setFiles(results); setRows(all); setTexts(read); }
         })();
         return () => { alive = false; };
     }, [msg.files]);
@@ -69,6 +79,28 @@ export default function DeadlinesFromMessage({ record, msg, downloadedNow, cases
     const needManual = unreadable.length > 0;
     const canSave = !!caseId && confirm && (!needManual || manualRead) && allValid && !busy && (delivery.certain || changed);
 
+    // Druhý názor od AI: text přílohy odejde až po zakrytí osobních údajů (na serveru). Přijmou se jen lhůty,
+    // jejichž doslovný citát v dokumentu opravdu je, a nikdy nejsou předvybrané.
+    async function aiSecondOpinion() {
+        setAi({ busy: true, note: '', shield: null });
+        let added = 0; let rejected = 0; let shield: ShieldInfo | null = null; let failed = '';
+        const next: Row[] = [];
+        for (const t of texts.slice(0, 3)) {
+            const out = await askAi('lhuty', t.text.slice(0, 11_500));
+            if (!out.ok) { failed = out.error; break; }
+            shield = out.shield;
+            const r = parseAiDeadlines(out.answer, t.text, t.name);
+            rejected += r.rejected;
+            for (const c of r.accepted) {
+                const dup = [...rows, ...next].some((x) => (c.kind === 'relativni' ? x.c.kind === 'relativni' && x.c.n === c.n && x.c.unit === c.unit : x.c.date === c.date));
+                if (dup) continue;
+                next.push({ key: c.id, sel: false, c, title: c.label, n: String(c.n ?? ''), unit: c.unit ?? 'den', event: '', absolute: c.date ? czDate(c.date) : '', manual: false });
+                added += 1;
+            }
+        }
+        setRows((l) => [...l, ...next]);
+        setAi({ busy: false, shield, note: failed || (added ? `AI navrhla ${added} další ${added === 1 ? 'lhůtu' : added < 5 ? 'lhůty' : 'lhůt'} navíc, jsou níže a nejsou předvybrané.` : 'AI nenašla žádnou další lhůtu nad rámec nálezů výše.') + (rejected ? ` ${rejected} návrh${rejected === 1 ? '' : 'y'} AI jsme zahodili, protože jejich citát v dokumentu není.` : '') });
+    }
     function addManual() {
         const c: Candidate = { id: `manual#${Date.now()}`, label: 'Lhůta (ručně)', kind: 'relativni', n: 15, unit: 'den', trigger: 'doruceni', quote: '', confidence: 'stredni', warnings: [], source: 'ručně' };
         setRows((l) => [...l, { key: c.id, sel: true, c, title: c.label, n: '15', unit: 'den', event: '', absolute: '', manual: true }]);
@@ -157,7 +189,13 @@ export default function DeadlinesFromMessage({ record, msg, downloadedNow, cases
                             ); })}
                         </ul>
                     )}
-                    <button type="button" onClick={addManual} className={ghostBtn}><Plus size={14} /> Přidat lhůtu ručně</button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={addManual} className={ghostBtn}><Plus size={14} /> Přidat lhůtu ručně</button>
+                        {aiOn && texts.length > 0 && <button type="button" onClick={() => void aiSecondOpinion()} disabled={ai.busy} className={ghostBtn}>{ai.busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} className="text-violet-700" />} Druhý názor od AI</button>}
+                    </div>
+                    {ai.note && <p role="status" className="rounded-lg bg-violet-50 p-2.5 text-xs text-violet-950">{ai.note}</p>}
+                    <AiShieldNote shield={ai.shield} />
+                    {texts.length > 0 && <AiSwitch what="Druhý názor na lhůty" compact />}
 
                     <div className="space-y-2 rounded-xl bg-slate-50 p-3">
                         <label className="flex cursor-pointer items-start gap-2 text-sm text-slate-800"><input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-0.5 h-4 w-4 accent-indigo-800" /><span>Přečetl(a) jsem poučení a dokument, lhůty a jejich počátek jsem zkontroloval(a) a potvrzuji je.</span></label>

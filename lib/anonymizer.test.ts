@@ -47,3 +47,43 @@ describe('adresa a jména na začátku věty', () => {
         expect(suggestNames('Jan Novák podal žalobu.')).toContain('Jan Novák');
     });
 });
+
+describe('createShield (štít před AI)', () => {
+    it('zakryje známé klienty z kanceláře i v jiných pádech a odpověď vrátí zpět', async () => {
+        const { createShield } = await import('./anonymizer');
+        const s = createShield({ people: ['Karel Dvořák', 'Stavby Plzeň s.r.o.'], values: [{ kind: 'Adresa', value: 'Husova 5, Plzeň' }], autoNames: true });
+        const out = s.hide('Klient Karel Dvořák bydlí Husova 5, Plzeň. Dvořákovi dluží Stavby Plzeň s.r.o. Jiná s.r.o. ne.');
+        expect(out).not.toMatch(/Dvořák|Husova|Stavby/);
+        expect(out).toContain('Jiná s.r.o.');
+        expect(s.restore(out)).toBe('Klient Karel Dvořák bydlí Husova 5, Plzeň. Karel Dvořák dluží Stavby Plzeň s.r.o. Jiná s.r.o. ne.');
+        expect(s.total()).toBeGreaterThanOrEqual(3);
+    });
+    it('sama pozná jméno po oslovení a dvouslovné jméno, i když ho systém nezná', async () => {
+        const { createShield } = await import('./anonymizer');
+        const s = createShield({ autoNames: true });
+        const out = s.hide('Volal pan Horáček. Svědkyně Jana Malá potvrdila, že Okresní soud rozhodl.');
+        expect(out).not.toMatch(/Horáček|Jana Malá/);
+        expect(out).toContain('Okresní soud');
+    });
+    it('nepřečísluje značky, které už zakryl prohlížeč', async () => {
+        const { createShield } = await import('./anonymizer');
+        const s = createShield({ people: ['Eva Nová'] });
+        const out = s.hide('[Osoba 1] a Eva Nová');
+        expect(out).toBe('[Osoba 1] a [Osoba 2]');
+        expect(s.restore(out)).toBe('[Osoba 1] a Eva Nová');
+    });
+    it('vrátí údaje i v odpovědi ve tvaru JSON', async () => {
+        const { createShield } = await import('./anonymizer');
+        const s = createShield({ people: ['Petr Malý'] });
+        s.hide('Petr Malý');
+        expect(s.restoreDeep({ a: ['[Osoba 1]'], b: { c: '[Osoba 1]!' }, n: 3 })).toEqual({ a: ['Petr Malý'], b: { c: 'Petr Malý!' }, n: 3 });
+    });
+});
+
+describe('štít: pořadí jména', () => {
+    it('pozná jméno i v obráceném pořadí a nezdvojí značku', async () => {
+        const { createShield } = await import('./anonymizer');
+        const s = createShield({ people: ['Nová Petra'] });
+        expect(s.hide('Paní Petra Nová svědčila.')).toBe('Paní [Osoba 1] svědčila.');
+    });
+});
