@@ -2,8 +2,9 @@
 
 import { confirmAction } from '@/lib/confirm';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BookOpenCheck, Check, ExternalLink, FileText, KeyRound, Link2, Loader2, Lock, NotebookText, Quote, Scale, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, BookOpenCheck, Check, ExternalLink, FileText, KeyRound, Link2, Loader2, Lock, NotebookText, Quote, Scale, Search, Sparkles, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import AiSwitch from '../lawyer/AiSwitch';
 import { insertRow } from '@/lib/caseFile';
 import { useMasterKey } from '@/lib/useE2ee';
 import E2eeBox from './E2eeBox';
@@ -167,7 +168,8 @@ export default function CaseResearchTab({ item, bundle, userId, fail }: TabProps
                             ))}
                             <p className="mt-2 text-xs text-slate-500">{Object.keys({ ...anon.replaced, ...anonQuestion.replaced }).length ? `Nahrazeno: ${Object.entries({ ...anon.replaced }).map(([k, v]) => `${k} (${v}×)`).join(', ')}. ` : ''}Automatická anonymizace nezachytí vše (např. adresy nebo neobvyklá jména). Text si před odesláním přečtěte a případně upravte.</p>
                         </details>
-                        <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-indigo-800" /><span>Souhlasím s odesláním tohoto anonymizovaného textu (včetně vybraných podkladů ze spisu) do právní databáze DirectCase a službě umělé inteligence. Odpovídám za to, že neobsahuje údaje, které nesmím sdílet.</span></label>
+                        <AiSwitch what="Návrh dotazů a hodnocení rešerše" />
+                        <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-indigo-800" /><span>Souhlasím s odesláním tohoto anonymizovaného textu (včetně vybraných podkladů ze spisu) do právní databáze DirectCase a službě umělé inteligence OpenAI (jen když je asistent v Nastavení zapnutý). Odpovídám za to, že neobsahuje údaje, které nesmím sdílet.</span></label>
                         {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-900">{error}</p>}
                         <button type="button" onClick={() => void run()} disabled={busy || !consent || question.trim().length < 10} className={primaryBtn}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />} {busy ? 'Hledám a vyhodnocuji (až 1 minuta)…' : 'Vyhledat a vyhodnotit'}</button>
                     </section>
@@ -194,6 +196,8 @@ function Report({ result, chip, actions }: { result: Result; chip: (id: string) 
     return (
         <section className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-5" aria-label="Výsledek rešerše">
             <p className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-950"><AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> Pracovní podklad pro advokáta, ne právní stanovisko. Citace pocházejí z právní databáze, před použitím je ověřte v plném znění rozhodnutí.</p>
+            {result.ai ? <p className="flex items-center gap-1.5 text-xs font-semibold text-violet-800"><Sparkles size={13} aria-hidden="true" /> Dotazy a hodnocení navrhla umělá inteligence (OpenAI), zdroje pocházejí z právní databáze.</p>
+                : result.ai === false && <p className="text-xs text-slate-500">Bez AI: asistent je v Nastavení vypnutý, proto vidíte jen nalezené zdroje bez hodnocení.</p>}
             {ev ? (
                 <>
                     {ev.summary && <div><h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Shrnutí</h3><p className="mt-1 text-sm leading-relaxed text-slate-800">{ev.summary}</p></div>}

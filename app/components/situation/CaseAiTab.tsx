@@ -9,6 +9,8 @@ import { buildContext, DRAFT_TYPES, type AiTask, type Doc, type DraftType } from
 import { todayIso } from '@/lib/billing';
 import { insertRow } from '@/lib/caseFile';
 import { ghostBtn, inputCls, primaryBtn, type TabProps } from './caseUi';
+import { useAiConsent } from '@/lib/aiConsent';
+import AiSwitch from '../lawyer/AiSwitch';
 
 const TASKS: { id: AiTask; label: string; hint: string; needsText?: boolean }[] = [
     { id: 'brief', label: 'Přehled spisu před jednáním', hint: 'O co jde, průběh s daty, lhůty a co chybí. Z dat spisu.' },
@@ -22,7 +24,7 @@ const TITLE: Record<AiTask, string> = { brief: 'Přehled před jednáním', clie
 
 // Asistent (AI) nad daty věci. Advokát vidí přesně, co odejde, a odeslání vždy potvrzuje. Nic se neposílá samo.
 export default function CaseAiTab({ item, bundle, userId }: TabProps) {
-    const [consent, setConsent] = useState<boolean | null>(null);
+    const { on: consent, set: setConsent, error: consentError } = useAiConsent();
     const [task, setTask] = useState<AiTask>('brief');
     const [text, setText] = useState('');
     const [draftType, setDraftType] = useState<DraftType>('vyzva');
@@ -39,11 +41,6 @@ export default function CaseAiTab({ item, bundle, userId }: TabProps) {
     const [nameInput, setNameInput] = useState('');
     const [saved, setSaved] = useState('');
 
-    useEffect(() => {
-        let a = true;
-        supabase.from('lawyer_access').select('ai_consent_at').eq('user_id', userId).maybeSingle().then(({ data, error: e }) => { if (a) setConsent(e ? null : !!(data as { ai_consent_at?: string | null } | null)?.ai_consent_at); });
-        return () => { a = false; };
-    }, [userId]);
     // Text dokumentů věci, který už Kancelář zná (z nahraných souborů a OCR)
     useEffect(() => {
         let a = true;
@@ -71,10 +68,6 @@ export default function CaseAiTab({ item, bundle, userId }: TabProps) {
     const tooLong = prepared.text.length > AI_MAX_CHARS;
     const missing = current.needsText ? !text.trim() : task === 'ask' ? question.trim().length < 5 : false;
 
-    async function setConsentTo(on: boolean) {
-        const { error: e } = await supabase.rpc('set_ai_consent', { p_on: on });
-        if (e) setError(/set_ai_consent|schema cache/i.test(e.message) ? 'Vyžaduje SQL migraci 20261118_08.' : e.message); else { setConsent(on); setError(''); }
-    }
     async function run() {
         setBusy(true); setError(''); setAnswer(null); setSaved('');
         try {
@@ -100,8 +93,8 @@ export default function CaseAiTab({ item, bundle, userId }: TabProps) {
                 <h2 id="ai-consent" className="flex items-center gap-2 text-lg font-bold text-amber-950"><ShieldAlert size={18} aria-hidden="true" /> Asistent (AI) je vypnutý</h2>
                 <p className="mt-2 text-sm leading-relaxed text-amber-950">Asistent pošle text, který vyberete, externímu poskytovateli umělé inteligence (OpenAI), tedy mimo Kancelář a pravděpodobně mimo EU. Před odesláním se zakryjí rodná čísla, čísla účtů, e-maily a telefony, ale <strong>jména, adresy a popisy osob se nezakryjí</strong>. Odpovědi mohou obsahovat chyby, berte je jako podklad ke kontrole. U zpráv klientů a údajů, které podléhají vaší mlčenlivosti, zvažte, zda je odeslání vhodné a zda máte souhlas klienta.</p>
                 <p className="mt-2 text-xs text-amber-900">Souhlas můžete kdykoli odvolat. Bez něj server požadavek odmítne.</p>
-                <button type="button" onClick={() => void setConsentTo(true)} className={`${primaryBtn} mt-3`}>Rozumím a zapínám asistenta</button>
-                {error && <p role="alert" className="mt-3 text-sm text-rose-900">{error}</p>}
+                <button type="button" onClick={() => void setConsent(true, { confirmed: true })} className={`${primaryBtn} mt-3`}>Rozumím a zapínám asistenta</button>
+                {(error || consentError) && <p role="alert" className="mt-3 text-sm text-rose-900">{error || consentError}</p>}
             </section>
         );
     }
@@ -162,7 +155,8 @@ export default function CaseAiTab({ item, bundle, userId }: TabProps) {
                 </section>
             )}
 
-            <p className="text-xs text-slate-500">Souhlas s asistentem můžete odvolat: <button type="button" onClick={() => void setConsentTo(false)} className="font-semibold underline cursor-pointer">vypnout asistenta</button>. Poskytovatel by podle svých podmínek neměl data z rozhraní API používat k trénování, ověřte aktuální podmínky před nasazením.</p>
+            <AiSwitch what="Asistenta ve spisu" />
+            <p className="text-xs text-slate-500">Poskytovatel by podle svých podmínek neměl data z rozhraní API používat k trénování, ověřte aktuální podmínky před nasazením.</p>
         </div>
     );
 }

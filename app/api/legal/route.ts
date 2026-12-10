@@ -5,6 +5,7 @@ import { rateLimited } from '@/lib/serverSupabase';
 import { CALLBACK_PATH, McpError, exchangeCode, mcpConnect, refreshTokens, registerClient } from '@/lib/mcpClient';
 import { EVAL_SYSTEM, MAX_DOCS, PLAN_SYSTEM, anonymize, docSources, judikaturaSources, slimDocSource, lawSearchSources, provisionSource, sourcesForPrompt, validateEvaluation, type SpisDoc, type Source } from '@/lib/legalResearch';
 import { mfaBlocked } from '@/lib/serverMfa';
+import { aiConsented } from '@/lib/serverAi';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder';
@@ -75,7 +76,8 @@ export async function POST(req: Request) {
             if (body.consent !== true) return NextResponse.json({ error: 'consent', message: 'Odeslání údajů je třeba potvrdit.' }, { status: 409 });
             if (await rateLimited(`legalr:${u.user.id}`, 30, 86_400_000)) return NextResponse.json({ error: 'rate', message: 'Dnešní limit rešerší je vyčerpán.' }, { status: 429 });
 
-            const ai = !!process.env.OPENAI_API_KEY;
+            // AI jen se zapnutým asistentem v Nastavení; bez něj se hledá v právní databázi přímo podle otázky
+            const ai = !!process.env.OPENAI_API_KEY && await aiConsented(user, u.user.id);
             // 1) plán dotazů (bez AI se použije otázka sama)
             const plan = ai ? await json<{ queries?: string[]; provisions?: string[] }>(PLAN_SYSTEM, { otázka: question, skutkový_popis: facts, podklady_ze_spisu: docs.map((d) => ({ název: d.label, začátek: d.text.slice(0, 800) })) }) : null;
             const queries = (plan?.queries ?? []).map((q) => clean(q, 200)).filter(Boolean).slice(0, 4);

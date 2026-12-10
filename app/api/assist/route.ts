@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { rateLimited } from '@/lib/serverSupabase';
 import { ASSIST_SYSTEM, TOOLS, validateSuggestions } from '@/lib/tools';
 import { mfaBlocked } from '@/lib/serverMfa';
+import { aiConsented } from '@/lib/serverAi';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder';
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
     if (await rateLimited(`assist:${u.user.id}`, 15, 60_000)) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const { data: allowed } = await user.rpc('has_lawyer_access');
     if (allowed !== true) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+    if (!await aiConsented(user, u.user.id)) return NextResponse.json({ error: 'consent' }, { status: 403 });
     if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: 'disabled' }, { status: 503 });
 
     const body = await req.json().catch(() => null) as { q?: unknown } | null;

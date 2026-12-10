@@ -7,8 +7,9 @@ import { AI_MAX_CHARS } from '@/lib/redact';
 import { anonymizeText } from '@/lib/anonymizer';
 import { buildRoutePrompt, parseRoute, type RouteCase } from '@/lib/aiRoute';
 import { ghostBtn } from '../situation/caseUi';
+import AiSwitch from './AiSwitch';
 
-const ERR: Record<string, string> = { consent: 'Asistent (AI) není zapnutý. Zapnete ho v libovolném spisu na kartě Asistent (AI).', disabled: 'AI není na serveru zapnutá.', rate: 'Příliš mnoho dotazů, zkuste to za chvíli.', mfa: 'Přihlaste se znovu druhým faktorem.' };
+const ERR: Record<string, string> = { consent: 'Asistent (AI) není zapnutý. Zapnete ho v Nastavení v části Asistent (AI).', disabled: 'AI není na serveru zapnutá.', rate: 'Příliš mnoho dotazů, zkuste to za chvíli.', mfa: 'Přihlaste se znovu druhým faktorem.' };
 
 // Návrh věci pomocí AI. Až po výslovném potvrzení a jen s uděleným souhlasem; posílá se výňatek e-mailu bez identifikátorů a názvy věcí.
 export default function AiRouteSuggest({ mail, cases, onPick }: { mail: { subject: string; text: string }; cases: RouteCase[]; onPick: (caseId: string) => void }) {
@@ -30,6 +31,7 @@ export default function AiRouteSuggest({ mail, cases, onPick }: { mail: { subjec
     }
     return (
         <div className="rounded-lg bg-indigo-50/60 p-2.5 text-xs">
+            <div className="mb-2"><AiSwitch what="Návrh spisu" compact /></div>
             <label className="flex items-start gap-2 text-slate-800"><input type="checkbox" className="mt-0.5" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> Pro návrh spisu odešlu výňatek e-mailu a názvy otevřených spisů (bez e-mailů, telefonů a čísel účtů) externí službě AI.</label>
             <button type="button" disabled={!confirm || busy} onClick={() => void run()} className={`${ghostBtn} mt-1.5`}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Navrhnout spis (AI)</button>
             {res && (res.id

@@ -18,6 +18,7 @@ import GoogleCalendarCard from './GoogleCalendarCard';
 import MicrosoftCalendarCard from './MicrosoftCalendarCard';
 import CalendarFeedCard from './CalendarFeedCard';
 import MfaCard from './MfaCard';
+import AiSettingsCard from './AiSettingsCard';
 import DirectoryCard from './DirectoryCard';
 import ReferralCard from './ReferralCard';
 import { InstallCard } from './InstallApp';
@@ -203,6 +204,7 @@ export default function LawyerSettings() {
                 <div className="mt-3"><E2eeBox access={access} onChanged={() => undefined} /></div>
             </section>
             <MfaCard />
+            <AiSettingsCard />
             <Link href="/kancelar/audit" className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm hover:border-indigo-300"><span><strong className="block text-base text-slate-900">Auditní záznam</strong><span className="text-slate-600">Kdo kdy co ve spisech otevřel nebo změnil, s exportem do CSV.</span></span><span className="font-semibold text-indigo-800">Otevřít →</span></Link>
             <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
                 <h2 className="text-lg font-bold text-slate-900">Zabezpečení</h2>

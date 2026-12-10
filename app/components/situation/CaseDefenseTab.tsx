@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ExternalLink, ListPlus, Loader2, Scale, ShieldCheck, Copy, Check } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { useAiConsent } from '@/lib/aiConsent';
+import AiSwitch from '../lawyer/AiSwitch';
 import { ghostBtn, primaryBtn, type TabProps } from './caseUi';
 import { safeUrl } from '@/lib/safeUrl';
 
@@ -41,6 +43,7 @@ const Bullets = ({ items }: { items: string[] }) => <ul className="list-disc spa
 
 // Strategie obrany: podklad podle údajů ve spisu a ověřená judikatura z knihovny týmu
 export default function CaseDefenseTab({ item, bundle, lawyer, patchItem, fail }: TabProps) {
+    const { on: aiOn } = useAiConsent();
     // Bez popisu a chronologie by AI jen hádala, proto se k přípravě nejdřív vyzve k doplnění údajů
     const hasFacts = !!(item.situation?.trim() || item.summary?.trim() || bundle.entries.length > 0);
     const [defense, setDefense] = useState<Defense | null>(null);
@@ -80,6 +83,7 @@ export default function CaseDefenseTab({ item, bundle, lawyer, patchItem, fail }
             if (!session) throw new Error('Přihlášení vypršelo. Přihlaste se prosím znovu.');
             const res = await fetch('/api/defense', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ caseId: item.id }) });
             if (res.status === 429) throw new Error('Dnes jste už strategii připravovali několikrát. Bezplatný účet má 2 přípravy denně, advokáti 12. Zkuste to prosím zítra.');
+            if (res.status === 403) throw new Error('Asistent (AI) je vypnutý. Zapnete ho v Nastavení v části Asistent (AI).');
             if (!res.ok) throw new Error('Strategii se teď nepodařilo připravit. Zkuste to prosím později.');
             const out = await res.json() as { defense: Defense; savedAt: string };
             setDefense(out.defense);
@@ -111,9 +115,10 @@ export default function CaseDefenseTab({ item, bundle, lawyer, patchItem, fail }
                         <h2 className="text-lg font-bold text-slate-900">Strategie obrany</h2>
                         <p className="mt-1 text-sm leading-relaxed text-slate-600">Podle popisu, chronologie a lhůt ve spisu připravíme: co musí prokázat druhá strana, kde hledat slabiny, jak postupovat krok za krokem a jaká judikatura se hodí.</p>
                         {!lawyer && <p className="mt-2 text-xs text-slate-500">Bezplatný účet: 2 přípravy denně.</p>}
-                        <p className="mt-2 text-xs text-slate-500">K přípravě se odešle popis případu a chronologie, nikoli nahrané soubory. Čím úplnější spis, tím užitečnější výsledek.</p>
+                        <p className="mt-2 text-xs text-slate-500">Strategii připravuje umělá inteligence (OpenAI) a výsledek je návrh ke kontrole. Odešle se popis spisu a chronologie se zakrytými rodnými čísly, účty, e-maily a telefony, nikoli nahrané soubory.</p>
+                        <div className="mt-3"><AiSwitch what="Strategii obrany" /></div>
                         <div className="mt-3 flex flex-wrap items-center gap-3">
-                            <button type="button" onClick={() => void generate()} disabled={loading || !hasFacts} className={primaryBtn}>{loading ? <><Loader2 size={16} className="animate-spin" /> Připravuji (asi 20 s)…</> : defense ? 'Připravit znovu' : 'Připravit strategii obrany'}</button>
+                            <button type="button" onClick={() => void generate()} disabled={loading || !hasFacts || !aiOn} className={primaryBtn}>{loading ? <><Loader2 size={16} className="animate-spin" /> Připravuji (asi 20 s)…</> : defense ? 'Připravit znovu' : 'Připravit strategii obrany'}</button>
                             {!hasFacts && <span className="text-xs font-semibold text-indigo-900">Nejdřív doplňte popis spisu nebo aspoň jednu událost v Chronologii.</span>}
                             {savedAt && <span className="text-xs text-slate-500">Naposledy {new Date(savedAt).toLocaleString('cs-CZ')}</span>}
                         </div>

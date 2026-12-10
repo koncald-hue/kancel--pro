@@ -5,6 +5,8 @@ import { rateLimited } from '@/lib/serverSupabase';
 import { OFFENSES_DATABASE } from '../../data/offenses';
 import { deadlineById } from '@/lib/cases';
 import { mfaBlocked } from '@/lib/serverMfa';
+import { aiConsented } from '@/lib/serverAi';
+import { redact } from '@/lib/redact';
 
 // Klient se vytvoří až při prvním použití, aby šlo aplikaci sestavit i bez klíče OpenAI
 let openaiClient: OpenAI | null = null;
@@ -27,6 +29,7 @@ export async function POST(req: Request) {
         if (userError || !userData.user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
         if (mfaBlocked(userData.user, token)) return NextResponse.json({ error: 'mfa' }, { status: 401 });
         const uid = userData.user.id;
+        if (!await aiConsented(client, uid)) return NextResponse.json({ error: 'consent' }, { status: 403 });
         // Bezplatný účet: 2 přípravy denně, advokát nebo člen týmu: 12
         const { data: staffFlag } = await client.rpc('is_staff');
         const { data: access } = await client.from('lawyer_access').select('status, until').eq('user_id', uid).maybeSingle();
@@ -54,14 +57,15 @@ export async function POST(req: Request) {
         const validLaw = new Set(related.map((r) => r.id));
 
         const facts = {
-            název_případu: item.title,
-            popis_situace: item.situation,
-            shrnutí: item.summary,
+            // Identifikátory (rodná čísla, účty, e-maily, telefony) se před odesláním zakryjí
+            název_případu: redact(String(item.title ?? '')).text,
+            popis_situace: redact(String(item.situation ?? '')).text,
+            shrnutí: redact(String(item.summary ?? '')).text,
             datum_události: item.event_date,
             související_delikty: offenses,
             související_lhůty: deadlines,
-            chronologie: (entries ?? []).map((e) => ({ typ: e.kind, datum: e.happened_on, nadpis: e.title, text: String(e.body ?? '').slice(0, 300) })),
-            nahrané_soubory: (files ?? []).map((f) => f.name),
+            chronologie: (entries ?? []).map((e) => ({ typ: e.kind, datum: e.happened_on, nadpis: redact(String(e.title ?? '')).text, text: redact(String(e.body ?? '').slice(0, 300)).text })),
+            nahrané_soubory: (files ?? []).map((f) => redact(String(f.name)).text),
         };
 
         const completion = await getOpenAI().chat.completions.create({

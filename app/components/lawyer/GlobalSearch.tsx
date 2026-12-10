@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Compass, Loader2, Search, Sparkles, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import AiSwitch from './AiSwitch';
 import { KINDS, groupResults, splitMatch, type SearchRow } from '@/lib/search';
 import { requestOpen, searchCached } from '@/lib/dataBoxState';
 import { STATUS_LABELS } from '@/lib/isds';
@@ -49,26 +50,18 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
     const local = text.length >= 2 ? matchTools(text).slice(0, 4).map((m) => ({ ...m.tool, reason: '' })) : [];
     const aiItems = ai.q === text ? ai.items.filter((a) => !local.some((l) => l.id === a.id)) : [];
     const tools = [...local, ...aiItems];
-    const nothing = text.length >= 3 && !busy && !error && flat.length === 0 && local.length === 0;
 
     async function askAi(query: string) {
         setAi({ q: query, items: [], state: 'busy' });
         try {
             const { data: { session } } = await supabase.auth.getSession();
             const res = await fetch('/api/assist', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` }, body: JSON.stringify({ q: query }) });
-            if (res.status === 503) { setAi({ q: query, items: [], state: 'off' }); return; }
+            if (res.status === 503 || res.status === 403) { setAi({ q: query, items: [], state: 'off' }); return; }
             if (!res.ok) { setAi({ q: query, items: [], state: 'none' }); return; }
             const out = await res.json() as { suggestions: (Tool & { reason: string })[] };
             setAi({ q: query, items: out.suggestions.map((x) => ({ ...x, words: [] })), state: out.suggestions.length ? 'idle' : 'none' });
         } catch { setAi({ q: query, items: [], state: 'none' }); }
     }
-    // Když hledání nic nenajde, AI se zeptá samo (až po krátké pauze v psaní)
-    useEffect(() => {
-        if (!nothing || ai.q === text) return;
-        const t = window.setTimeout(() => { void askAi(text); }, 700);
-        return () => window.clearTimeout(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [nothing, text]);
 
     function goTool(t: Tool) { onClose(); router.push(t.href); }
 
@@ -103,14 +96,15 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
                             <h3 className="sticky top-0 flex items-center gap-1.5 bg-slate-50 px-5 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-500"><Compass size={12} aria-hidden="true" /> Nástroje a stránky</h3>
                             <ul>{tools.map((t, i) => (
                                 <li key={t.id}><button type="button" id={`sr-${i}`} role="option" aria-selected={active === i} onMouseEnter={() => setActive(i)} onClick={() => goTool(t)} className={`block w-full px-5 py-2.5 text-left cursor-pointer ${active === i ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}>
-                                    <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">{t.name}{t.reason && <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800"><Sparkles size={10} aria-hidden="true" /> doporučeno</span>}</span>
+                                    <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">{t.name}{t.reason && <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800"><Sparkles size={10} aria-hidden="true" /> navrhla AI</span>}</span>
                                     <span className="mt-0.5 block text-xs text-slate-600">{t.reason || t.desc}</span>
                                 </button></li>))}</ul>
                         </section>
                     )}
                     {!error && text.length >= 3 && ai.q === text && ai.state === 'busy' && <p className="flex items-center justify-center gap-2 px-5 py-6 text-sm text-slate-500" role="status"><Sparkles size={15} className="text-violet-600" aria-hidden="true" /> Hledám, co by se vám mohlo hodit…</p>}
-                    {!error && text.length >= 2 && !busy && flat.length === 0 && tools.length === 0 && ai.state !== 'busy' && <p className="px-5 py-8 text-center text-sm text-slate-500">Nic nenalezeno.{ai.q === text && ai.state === 'off' ? ' Nápověda s AI zatím není zapnutá.' : ''}</p>}
-                    {!error && text.length >= 3 && !busy && flat.length > 0 && ai.q !== text && <button type="button" onClick={() => void askAi(text)} className="mx-5 mb-2 mt-2 inline-flex items-center gap-1.5 rounded-full border border-violet-200 px-3 py-1 text-xs font-semibold text-violet-800 hover:bg-violet-50 cursor-pointer"><Sparkles size={12} aria-hidden="true" /> Nenašli jste? Poradit s AI</button>}
+                    {!error && text.length >= 2 && !busy && flat.length === 0 && tools.length === 0 && ai.state !== 'busy' && <p className="px-5 pt-8 text-center text-sm text-slate-500">Nic nenalezeno.</p>}
+                    {!error && text.length >= 3 && !busy && ai.q !== text && <button type="button" onClick={() => void askAi(text)} className="mx-5 mb-2 mt-2 inline-flex items-center gap-1.5 rounded-full border border-violet-200 px-3 py-1 text-xs font-semibold text-violet-800 hover:bg-violet-50 cursor-pointer"><Sparkles size={12} aria-hidden="true" /> Nenašli jste? Poradit s AI</button>}
+                    {!error && text.length >= 3 && (ai.q === text || aiItems.length > 0) && <div className="mx-5 mb-2"><AiSwitch what="Doporučení nástrojů" compact /></div>}
                     {groups.map((g) => {
                         const meta = KINDS[g.kind];
                         const Icon = meta.icon;
